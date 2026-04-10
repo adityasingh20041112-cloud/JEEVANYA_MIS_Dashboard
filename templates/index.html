@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1.0">
-<title>Jeevanya Ayurveda — CRM Dashboard</title>
+<title>Jeevanya Ayurveda — MIS Dashboard</title>
 <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
 <style>
 :root{
@@ -17,73 +17,76 @@
 body{font-family:'Segoe UI',system-ui,sans-serif;background:var(--bg);color:var(--text);font-size:14px}
 .shell{display:flex;min-height:100vh}
 
-/* sidebar */
-.sidebar{width:230px;background:var(--surface);border-right:1px solid var(--border);
-  padding:18px 14px;flex-shrink:0;display:flex;flex-direction:column;gap:18px;
+/* ── sidebar ── */
+.sidebar{width:232px;background:var(--surface);border-right:1px solid var(--border);
+  padding:18px 14px;flex-shrink:0;display:flex;flex-direction:column;gap:16px;
   position:sticky;top:0;height:100vh;overflow-y:auto}
-.logo{display:flex;align-items:center;gap:8px;padding-bottom:14px;border-bottom:1px solid var(--border)}
-.logo-icon{width:30px;height:30px;background:var(--accent);border-radius:7px;
-  display:flex;align-items:center;justify-content:center;color:#fff;font-weight:700;font-size:12px}
-.logo-name{font-weight:600;font-size:12px;line-height:1.2}
+
+.logo{display:flex;align-items:center;gap:9px;padding-bottom:14px;border-bottom:1px solid var(--border)}
+.logo-img{width:44px;height:44px;object-fit:contain;flex-shrink:0}
+.logo-name{font-weight:700;font-size:12px;line-height:1.2;color:#2c5f2e}
 .logo-sub{font-size:10px;color:var(--text3)}
 
-/* upload */
-.upload-zone{border:2px dashed var(--border2);border-radius:var(--radius);padding:16px 10px;
+.upload-zone{border:2px dashed var(--border2);border-radius:var(--radius);padding:14px 10px;
   text-align:center;cursor:pointer;transition:all .2s;background:var(--bg)}
 .upload-zone:hover,.upload-zone.drag{border-color:var(--accent);background:#f0f5f0}
 .upload-zone.loading{border-color:var(--amber);background:#fdf6e8}
 .upload-zone.done{border-color:var(--green);background:#f0faf5}
-.uz-icon{font-size:20px;margin-bottom:5px}
+.uz-icon{font-size:18px;margin-bottom:4px}
 .uz-text{font-size:11px;color:var(--text2);line-height:1.4}
-.uz-hint{font-size:10px;color:var(--text3);margin-top:3px}
+.uz-hint{font-size:10px;color:var(--text3);margin-top:2px}
 #fileInput{display:none}
 #uploadStatus{font-size:10px;color:var(--text3);margin-top:5px;text-align:center;line-height:1.4}
 
-/* slicers */
-.sl-label{font-size:10px;font-weight:700;color:var(--text3);text-transform:uppercase;
-  letter-spacing:.06em;margin-bottom:5px}
-.tag-list{display:flex;flex-wrap:wrap;gap:4px;max-height:90px;overflow-y:auto;padding:2px}
+.sl-label{font-size:10px;font-weight:700;color:var(--text3);text-transform:uppercase;letter-spacing:.06em;margin-bottom:4px}
+.tag-list{display:flex;flex-wrap:wrap;gap:3px;max-height:85px;overflow-y:auto;padding:2px}
 .tag{font-size:10px;padding:3px 7px;border-radius:20px;border:1px solid var(--border2);
   cursor:pointer;transition:all .15s;color:var(--text2);background:var(--surface);white-space:nowrap}
 .tag:hover{border-color:var(--accent);color:var(--accent)}
 .tag.active{background:var(--accent);border-color:var(--accent);color:#fff}
-.btn-apply{width:100%;padding:8px;background:var(--accent);color:#fff;border:none;
-  border-radius:8px;font-size:12px;font-weight:600;cursor:pointer}
+.btn-apply{width:100%;padding:8px;background:var(--accent);color:#fff;border:none;border-radius:8px;font-size:12px;font-weight:600;cursor:pointer}
 .btn-apply:hover{opacity:.87}
-.btn-reset{width:100%;padding:6px;background:transparent;color:var(--text2);
-  border:1px solid var(--border2);border-radius:8px;font-size:11px;cursor:pointer;margin-top:4px}
-.btn-export{width:100%;padding:6px;background:#2e4a7c;color:#fff;
-  border:none;border-radius:8px;font-size:11px;cursor:pointer;margin-top:4px}
+.btn-reset{width:100%;padding:6px;background:transparent;color:var(--text2);border:1px solid var(--border2);border-radius:8px;font-size:11px;cursor:pointer;margin-top:4px}
+.btn-export{width:100%;padding:6px;background:#2e4a7c;color:#fff;border:none;border-radius:8px;font-size:11px;cursor:pointer;margin-top:4px}
 .btn-export:hover{opacity:.87}
 
-/* main */
+/* ── main ── */
 .main{flex:1;padding:20px 22px;overflow-x:hidden;min-width:0}
 .topbar{display:flex;align-items:center;justify-content:space-between;margin-bottom:18px;flex-wrap:wrap;gap:8px}
 .topbar-title{font-size:17px;font-weight:700;color:var(--text)}
 .topbar-meta{font-size:11px;color:var(--text3)}
 .data-badge{display:flex;align-items:center;gap:6px;font-size:11px;color:var(--text2);
   background:var(--surface);border:1px solid var(--border);border-radius:7px;padding:5px 10px}
-.dot-live{width:6px;height:6px;border-radius:50%;background:var(--green)}
+.dot-live{width:6px;height:6px;border-radius:50%;background:var(--green);animation:pulse 2s infinite}
+@keyframes pulse{0%,100%{opacity:1;transform:scale(1)}50%{opacity:.5;transform:scale(1.3)}}
 
-/* empty state */
-#uploadState{display:flex;flex-direction:column;align-items:center;justify-content:center;
-  min-height:70vh;text-align:center;gap:8px}
+/* ── empty ── */
+#uploadState{display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:70vh;text-align:center;gap:8px}
 .big-icon{font-size:42px}
 .big-title{font-size:16px;font-weight:600;color:var(--text)}
 .big-sub{font-size:12px;color:var(--text3);max-width:340px;line-height:1.5}
 
-/* kpis */
+/* ── KPI animations ── */
+@keyframes kpiIn{from{opacity:0;transform:translateY(14px) scale(.96)}to{opacity:1;transform:translateY(0) scale(1)}}
+@keyframes breathe{0%,100%{box-shadow:0 1px 3px rgba(0,0,0,.07)}50%{box-shadow:0 0 0 4px rgba(44,95,46,.08),0 2px 8px rgba(0,0,0,.1)}}
+@keyframes glowRed{0%,100%{box-shadow:0 1px 3px rgba(0,0,0,.07)}50%{box-shadow:0 0 0 4px rgba(217,64,64,.1),0 2px 8px rgba(217,64,64,.15)}}
+@keyframes glowGreen{0%,100%{box-shadow:0 1px 3px rgba(0,0,0,.07)}50%{box-shadow:0 0 0 4px rgba(29,158,117,.1),0 2px 8px rgba(29,158,117,.15)}}
+@keyframes glowAmber{0%,100%{box-shadow:0 1px 3px rgba(0,0,0,.07)}50%{box-shadow:0 0 0 4px rgba(184,106,16,.1),0 2px 8px rgba(184,106,16,.15)}}
+@keyframes countUp{from{opacity:0;transform:scale(.8)}to{opacity:1;transform:scale(1)}}
+
 .kpi-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin-bottom:16px}
 .kcard{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);
-  padding:14px;box-shadow:var(--sh)}
-.kcard.red{border-left:3px solid var(--red)}
-.kcard.green{border-left:3px solid var(--green)}
-.kcard.amber{border-left:3px solid var(--amber)}
-.kcard.blue{border-left:3px solid var(--sky)}
-.kcard.purple{border-left:3px solid var(--blue)}
-.klabel{font-size:10px;color:var(--text3);font-weight:600;text-transform:uppercase;
-  letter-spacing:.05em;margin-bottom:3px}
-.kval{font-size:24px;font-weight:700;color:var(--text);line-height:1}
+  padding:14px;cursor:default;
+  animation:kpiIn .5s ease both, breathe 3s ease-in-out 1s infinite;
+  transition:transform .18s ease, box-shadow .18s ease}
+.kcard:hover{transform:translateY(-3px) scale(1.02)!important;z-index:2}
+.kcard.red{border-left:3px solid var(--red);animation:kpiIn .5s ease both,glowRed 3s ease-in-out 1s infinite}
+.kcard.green{border-left:3px solid var(--green);animation:kpiIn .5s ease both,glowGreen 3s ease-in-out 1s infinite}
+.kcard.amber{border-left:3px solid var(--amber);animation:kpiIn .5s ease both,glowAmber 3s ease-in-out 1s infinite}
+.kcard.blue{border-left:3px solid var(--sky);animation:kpiIn .5s ease both,breathe 3s ease-in-out 1s infinite}
+.kcard.purple{border-left:3px solid var(--blue);animation:kpiIn .5s ease both,breathe 3s ease-in-out 1s infinite}
+.klabel{font-size:10px;color:var(--text3);font-weight:600;text-transform:uppercase;letter-spacing:.05em;margin-bottom:3px}
+.kval{font-size:24px;font-weight:700;color:var(--text);line-height:1;animation:countUp .4s ease both}
 .ksub{font-size:10px;color:var(--text2);margin-top:3px}
 .kbadge{display:inline-block;font-size:9px;padding:2px 6px;border-radius:20px;margin-top:5px;font-weight:600}
 .bg-red{background:#fef2f2;color:#991b1b}
@@ -91,36 +94,55 @@ body{font-family:'Segoe UI',system-ui,sans-serif;background:var(--bg);color:var(
 .bg-amber{background:#fffbeb;color:#92400e}
 .bg-blue{background:#eff6ff;color:#1e40af}
 
-/* section */
+/* stagger kpi animations */
+.kcard:nth-child(1){animation-delay:.05s,.05s}
+.kcard:nth-child(2){animation-delay:.1s,.1s}
+.kcard:nth-child(3){animation-delay:.15s,.15s}
+.kcard:nth-child(4){animation-delay:.2s,.2s}
+.kcard:nth-child(5){animation-delay:.25s,.25s}
+.kcard:nth-child(6){animation-delay:.3s,.3s}
+.kcard:nth-child(7){animation-delay:.35s,.35s}
+.kcard:nth-child(8){animation-delay:.4s,.4s}
+
+/* ── chart boxes ── */
 .sec-hdr{font-size:10px;font-weight:700;color:var(--text3);text-transform:uppercase;
   letter-spacing:.07em;margin:16px 0 8px;padding-bottom:5px;border-bottom:1px solid var(--border)}
-
-/* charts */
 .row2{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:12px}
 .row3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:12px;margin-bottom:12px}
+
+@keyframes chartIn{from{opacity:0;transform:scale(.97)}to{opacity:1;transform:scale(1)}}
 .cbox{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);
-  padding:14px;box-shadow:var(--sh)}
+  padding:14px;box-shadow:var(--sh);transition:box-shadow .2s ease, transform .2s ease;
+  animation:chartIn .6s ease both}
+.cbox:hover{box-shadow:0 4px 16px rgba(0,0,0,.1);transform:translateY(-2px)}
 .ctitle{font-size:11px;font-weight:600;color:var(--text);margin-bottom:10px}
 .cwrap{position:relative;width:100%}
 
-/* AI */
+/* ── AI box ── */
 .ai-box{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);
   padding:16px;margin-bottom:14px;box-shadow:var(--sh)}
-.ai-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px}
+.ai-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:8px}
 .ai-title{font-size:12px;font-weight:600;color:var(--text)}
 .ai-btn{padding:7px 14px;background:var(--blue);color:#fff;border:none;border-radius:7px;
-  font-size:11px;font-weight:600;cursor:pointer;display:flex;align-items:center;gap:5px}
-.ai-btn:hover{opacity:.87}
+  font-size:11px;font-weight:600;cursor:pointer;display:flex;align-items:center;gap:5px;
+  transition:opacity .15s, transform .1s}
+.ai-btn:hover{opacity:.87;transform:scale(1.02)}
+.ai-btn:active{transform:scale(.97)}
 .ai-btn:disabled{opacity:.5;cursor:not-allowed}
-.ai-row{display:flex;gap:8px;margin-bottom:10px}
+.ai-examples{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px}
+.ai-example{font-size:10px;padding:4px 9px;border:1px solid var(--border2);border-radius:20px;
+  cursor:pointer;color:var(--text2);background:var(--bg);transition:all .15s;white-space:nowrap}
+.ai-example:hover{border-color:var(--blue);color:var(--blue);background:#eff6ff}
+.ai-row{display:flex;gap:8px;margin-bottom:8px}
 .ai-input{flex:1;padding:7px 10px;border:1px solid var(--border2);border-radius:7px;
   font-size:11px;outline:none;background:var(--bg);color:var(--text)}
 .ai-input:focus{border-color:var(--blue)}
+@keyframes fadeInUp{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:translateY(0)}}
 .ai-content{font-size:12px;color:var(--text2);line-height:1.8;white-space:pre-wrap;
-  max-height:300px;overflow-y:auto}
+  max-height:260px;overflow-y:auto;animation:fadeInUp .4s ease}
 .ai-placeholder{color:var(--text3);font-size:11px;font-style:italic}
 
-/* agent table */
+/* ── agent table ── */
 .agt-table{width:100%;border-collapse:collapse;font-size:11px}
 .agt-table th{text-align:left;padding:6px 8px;font-size:10px;font-weight:700;color:var(--text3);
   text-transform:uppercase;letter-spacing:.04em;border-bottom:1px solid var(--border)}
@@ -132,21 +154,36 @@ body{font-family:'Segoe UI',system-ui,sans-serif;background:var(--bg);color:var(
 .pill-a{background:#fffbeb;color:#92400e}
 .pill-r{background:#fef2f2;color:#991b1b}
 
-/* funnel */
+/* ── quick insights ── */
+.qi-box{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);
+  padding:16px;margin-top:12px;box-shadow:var(--sh)}
+.qi-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px}
+.qi-title{font-size:12px;font-weight:600;color:var(--text)}
+.qi-btn{padding:5px 12px;border:1px solid var(--border2);border-radius:7px;
+  background:var(--bg);color:var(--text2);font-size:11px;cursor:pointer;transition:all .15s}
+.qi-btn:hover{border-color:var(--accent);color:var(--accent)}
+.qi-list{list-style:none;display:flex;flex-direction:column;gap:6px}
+.qi-item{display:flex;align-items:flex-start;gap:8px;font-size:12px;color:var(--text2);
+  padding:6px 8px;border-radius:6px;background:var(--bg);line-height:1.4;
+  animation:fadeInUp .35s ease both}
+.qi-dot{width:7px;height:7px;border-radius:50%;flex-shrink:0;margin-top:4px}
+.dot-r{background:var(--red)}.dot-g{background:var(--green)}.dot-a{background:var(--amber)}.dot-b{background:var(--sky)}
+
+/* ── funnel ── */
 .funnel-wrap{display:flex;flex-direction:column;gap:5px}
 .funnel-row{display:flex;align-items:center;gap:8px}
-.funnel-label{font-size:10px;color:var(--text2);width:80px;flex-shrink:0}
-.funnel-bar-bg{flex:1;background:var(--bg);border-radius:3px;height:18px;overflow:hidden;position:relative}
-.funnel-bar{height:100%;border-radius:3px;display:flex;align-items:center;justify-content:flex-end;padding-right:6px}
+.funnel-label{font-size:10px;color:var(--text2);width:78px;flex-shrink:0}
+.funnel-bar-bg{flex:1;background:var(--bg);border-radius:3px;height:18px;overflow:hidden}
+.funnel-bar{height:100%;border-radius:3px;display:flex;align-items:center;justify-content:flex-end;padding-right:5px;
+  transition:width .8s ease}
 .funnel-val{font-size:10px;font-weight:600;color:#fff}
-.funnel-pct{font-size:10px;color:var(--text3);width:38px;text-align:right;flex-shrink:0}
+.funnel-pct{font-size:10px;color:var(--text3);width:36px;text-align:right;flex-shrink:0}
 
-/* spinner */
 .spinner{display:inline-block;width:12px;height:12px;border:2px solid rgba(255,255,255,.3);
   border-top-color:#fff;border-radius:50%;animation:spin .7s linear infinite}
 @keyframes spin{to{transform:rotate(360deg)}}
-
 .hidden{display:none!important}
+
 @media(max-width:1100px){.kpi-grid{grid-template-columns:repeat(2,1fr)}.row3{grid-template-columns:1fr 1fr}}
 @media(max-width:700px){.sidebar{display:none}.row2,.row3{grid-template-columns:1fr}}
 </style>
@@ -154,11 +191,12 @@ body{font-family:'Segoe UI',system-ui,sans-serif;background:var(--bg);color:var(
 <body>
 <div class="shell">
 
-<!-- SIDEBAR -->
+<!-- ═══ SIDEBAR ═══ -->
 <aside class="sidebar">
   <div class="logo">
-    <div class="logo-icon">JA</div>
-    <div><div class="logo-name">Jeevanya Ayurveda</div><div class="logo-sub">CRM Dashboard</div></div>
+    <img class="logo-img" src="/static/logo.png" alt="Jeevanya Ayurveda" onerror="this.style.display='none';document.getElementById('logoFallback').style.display='flex'">
+    <div id="logoFallback" style="display:none;width:36px;height:36px;background:#2c5f2e;border-radius:8px;align-items:center;justify-content:center;color:#fff;font-weight:700;font-size:13px;flex-shrink:0">JA</div>
+    <div><div class="logo-name">Jeevanya Ayurveda</div><div class="logo-sub">MIS Dashboard</div></div>
   </div>
 
   <div>
@@ -172,31 +210,33 @@ body{font-family:'Segoe UI',system-ui,sans-serif;background:var(--bg);color:var(
     <div id="uploadStatus"></div>
   </div>
 
-  <div id="slicerPanel" class="hidden" style="display:flex;flex-direction:column;gap:12px">
+  <div id="slicerPanel" class="hidden" style="display:flex;flex-direction:column;gap:11px">
     <div><div class="sl-label">📅 Date</div><div class="tag-list" id="dateTags"></div></div>
     <div><div class="sl-label">🦠 Disease</div><div class="tag-list" id="diseaseTags"></div></div>
     <div><div class="sl-label">📡 Source</div><div class="tag-list" id="sourceTags"></div></div>
     <div><div class="sl-label">👤 Agent</div><div class="tag-list" id="agentTags"></div></div>
     <button class="btn-apply" id="applyBtn">Apply Filters</button>
     <button class="btn-reset" id="resetBtn">Reset All</button>
-    <button class="btn-export" id="exportBtn">⬇ Export Summary CSV</button>
+    <button class="btn-export" id="exportBtn">⬇ Export CSV</button>
   </div>
 </aside>
 
-<!-- MAIN -->
+<!-- ═══ MAIN ═══ -->
 <main class="main">
+
   <!-- Empty state -->
   <div id="uploadState">
     <div class="big-icon">📊</div>
     <div class="big-title">Upload your CRM export to begin</div>
-    <div class="big-sub">Go to portal → Reports → Disposition-wise Report → Download CSV, then drop it in the sidebar. Multiple dates supported.</div>
+    <div class="big-sub">Portal → Reports → Disposition-wise Report → Download CSV, then drop in sidebar. Multiple dates supported.</div>
   </div>
 
   <!-- Dashboard -->
   <div id="dash" class="hidden">
+
     <div class="topbar">
       <div>
-        <div class="topbar-title">CRM Performance Dashboard</div>
+        <div class="topbar-title">MIS Performance Dashboard</div>
         <div class="topbar-meta" id="topMeta"></div>
       </div>
       <div class="data-badge"><span class="dot-live"></span><span id="dataInfo">0 leads</span></div>
@@ -211,13 +251,18 @@ body{font-family:'Segoe UI',system-ui,sans-serif;background:var(--bg);color:var(
         <div class="ai-title">🤖 AI Insights</div>
         <button class="ai-btn" id="aiBtn" onclick="fetchInsights()"><span>Generate Insights</span></button>
       </div>
+      <div class="ai-examples" id="aiExamples">
+        <span class="ai-example" onclick="setQ('Who is the best performing agent and why?')">Best agent?</span>
+        <span class="ai-example" onclick="setQ('Which disease has the highest conversion and what should we focus on?')">Best disease?</span>
+        <span class="ai-example" onclick="setQ('Which agents need immediate coaching based on conversion rate?')">Agents needing coaching?</span>
+      </div>
       <div class="ai-row">
-        <input class="ai-input" id="aiQ" placeholder="Ask anything — e.g. Which agent needs coaching? Which disease to focus on?">
+        <input class="ai-input" id="aiQ" placeholder="Ask anything about your data...">
       </div>
       <div class="ai-content" id="aiContent"><span class="ai-placeholder">Click Generate Insights for AI-powered analysis of your current data view.</span></div>
     </div>
 
-    <!-- Disease & Daily -->
+    <!-- Charts Row 1 -->
     <div class="sec-hdr">Disease & Daily Performance</div>
     <div class="row2">
       <div class="cbox">
@@ -230,7 +275,7 @@ body{font-family:'Segoe UI',system-ui,sans-serif;background:var(--bg);color:var(
       </div>
     </div>
 
-    <!-- Conversion & Disposition -->
+    <!-- Charts Row 2 -->
     <div class="sec-hdr">Conversion & Disposition Analysis</div>
     <div class="row3">
       <div class="cbox">
@@ -243,11 +288,11 @@ body{font-family:'Segoe UI',system-ui,sans-serif;background:var(--bg);color:var(
       </div>
       <div class="cbox">
         <div class="ctitle">Conversion funnel</div>
-        <div class="funnel-wrap" id="funnelWrap" style="padding-top:8px"></div>
+        <div class="funnel-wrap" id="funnelWrap" style="padding-top:6px"></div>
       </div>
     </div>
 
-    <!-- Connect & Source -->
+    <!-- Charts Row 3 -->
     <div class="sec-hdr">Connect Rate & Source Intelligence</div>
     <div class="row2">
       <div class="cbox">
@@ -255,321 +300,291 @@ body{font-family:'Segoe UI',system-ui,sans-serif;background:var(--bg);color:var(
         <div class="cwrap" style="height:210px"><canvas id="cConnBar"></canvas></div>
       </div>
       <div class="cbox">
-        <div class="ctitle">Source comparison — leads, connect %, conversion %</div>
+        <div class="ctitle">Source comparison — leads · connect % · conv %</div>
         <div class="cwrap" style="height:210px"><canvas id="cSource"></canvas></div>
       </div>
     </div>
 
-    <!-- Agent -->
+    <!-- Agent Table -->
     <div class="sec-hdr">Agent Performance</div>
-    <div class="cbox" style="margin-bottom:16px;overflow-x:auto">
+    <div class="cbox" style="margin-bottom:0;overflow-x:auto">
       <div id="agtTableWrap"></div>
+    </div>
+
+    <!-- Quick Insights -->
+    <div class="qi-box">
+      <div class="qi-header">
+        <div class="qi-title">💡 Quick Insights</div>
+        <button class="qi-btn" id="qiNextBtn" onclick="showNextInsights()">Show More →</button>
+      </div>
+      <ul class="qi-list" id="qiList"></ul>
     </div>
 
   </div><!-- /dash -->
 </main>
-</div>
+</div><!-- /shell -->
 
 <script>
-// ── State ─────────────────────────────────────────────────────────────────────
+// ═══ State ════════════════════════════════════════════════════════════════════
 let currentAnalytics = null;
 let charts = {};
-const ACTIVE = { dates:[], diseases:[], agents:[], sources:[] };
+let allInsights = [];
+let insightPage = 0;
+const ACTIVE = {dates:[],diseases:[],agents:[],sources:[]};
 const COLORS = ['#2e7dd4','#1d9e75','#d94040','#b86a10','#7c5cbf','#d4537e',
                 '#5dcaa5','#639922','#8a8880','#0f6e56','#a32d2d','#3c3489'];
 
-// ── Upload ────────────────────────────────────────────────────────────────────
-const zone = document.getElementById('uploadZone');
-const inp  = document.getElementById('fileInput');
-zone.addEventListener('click', () => inp.click());
-zone.addEventListener('dragover', e => { e.preventDefault(); zone.classList.add('drag'); });
-zone.addEventListener('dragleave', () => zone.classList.remove('drag'));
-zone.addEventListener('drop', e => { e.preventDefault(); zone.classList.remove('drag'); uploadFiles(e.dataTransfer.files); });
-inp.addEventListener('change', () => uploadFiles(inp.files));
+// ═══ AI examples ══════════════════════════════════════════════════════════════
+function setQ(q){document.getElementById('aiQ').value=q}
 
-function setStatus(msg, err) {
-  const el = document.getElementById('uploadStatus');
-  el.textContent = msg;
-  el.style.color = err ? 'var(--red)' : 'var(--text3)';
+// ═══ Upload ═══════════════════════════════════════════════════════════════════
+const zone=document.getElementById('uploadZone');
+const inp=document.getElementById('fileInput');
+zone.addEventListener('click',()=>inp.click());
+zone.addEventListener('dragover',e=>{e.preventDefault();zone.classList.add('drag')});
+zone.addEventListener('dragleave',()=>zone.classList.remove('drag'));
+zone.addEventListener('drop',e=>{e.preventDefault();zone.classList.remove('drag');uploadFiles(e.dataTransfer.files)});
+inp.addEventListener('change',()=>uploadFiles(inp.files));
+
+function setStatus(msg,err){
+  const el=document.getElementById('uploadStatus');
+  el.textContent=msg; el.style.color=err?'var(--red)':'var(--text3)';
 }
 
-function uploadFiles(files) {
-  if (!files.length) return;
-  const fd = new FormData();
-  for (const f of files) fd.append('files', f);
-  zone.classList.add('loading');
-  setStatus('Processing...');
-  fetch('/upload', { method:'POST', body:fd })
-    .then(r => r.json())
-    .then(data => {
-      zone.classList.remove('loading');
-      if (data.error) { setStatus('❌ ' + data.error, true); return; }
-      zone.classList.add('done');
-      let msg = `✅ ${data.total_rows.toLocaleString()} leads · ${data.files.length} file(s)`;
-      if (data.warnings && data.warnings.length) msg += '\n⚠ ' + data.warnings.join(' | ');
-      setStatus(msg);
-      currentAnalytics = data.analytics;
-      buildSlicers(data.analytics);
-      renderDashboard(data.analytics);
-    })
-    .catch(() => { zone.classList.remove('loading'); setStatus('❌ Upload failed', true); });
+function uploadFiles(files){
+  if(!files.length)return;
+  const fd=new FormData();
+  for(const f of files)fd.append('files',f);
+  zone.classList.add('loading'); setStatus('Processing...');
+  fetch('/upload',{method:'POST',body:fd}).then(r=>r.json()).then(data=>{
+    zone.classList.remove('loading');
+    if(data.error){setStatus('❌ '+data.error,true);return}
+    zone.classList.add('done');
+    let msg=`✅ ${data.total_rows.toLocaleString()} leads · ${data.files.length} file(s)`;
+    if(data.warnings&&data.warnings.length)msg+='\n⚠ '+data.warnings.join(' | ');
+    setStatus(msg);
+    currentAnalytics=data.analytics;
+    buildSlicers(data.analytics);
+    renderDashboard(data.analytics);
+  }).catch(()=>{zone.classList.remove('loading');setStatus('❌ Upload failed',true)});
 }
 
-// ── Slicers ───────────────────────────────────────────────────────────────────
-function buildSlicers(a) {
-  const p = document.getElementById('slicerPanel');
-  p.classList.remove('hidden');
-  p.style.display = 'flex';
-  buildTags('dateTags',    a.dates,        'dates');
-  buildTags('diseaseTags', a.disease_list, 'diseases');
-  buildTags('sourceTags',  a.source_list,  'sources');
-  buildTags('agentTags',   a.agent_list,   'agents');
+// ═══ Slicers ══════════════════════════════════════════════════════════════════
+function buildSlicers(a){
+  const p=document.getElementById('slicerPanel');
+  p.classList.remove('hidden'); p.style.display='flex';
+  buildTags('dateTags',   a.dates,        'dates');
+  buildTags('diseaseTags',a.disease_list, 'diseases');
+  buildTags('sourceTags', a.source_list,  'sources');
+  buildTags('agentTags',  a.agent_list,   'agents');
 }
-
-function buildTags(id, items, key) {
-  const w = document.getElementById(id);
-  w.innerHTML = '';
-  (items||[]).forEach(item => {
-    const t = document.createElement('span');
-    t.className = 'tag'; t.textContent = item;
-    t.addEventListener('click', () => {
+function buildTags(id,items,key){
+  const w=document.getElementById(id); w.innerHTML='';
+  (items||[]).forEach(item=>{
+    const t=document.createElement('span');
+    t.className='tag'; t.textContent=item;
+    t.addEventListener('click',()=>{
       t.classList.toggle('active');
-      const arr = ACTIVE[key];
-      const i = arr.indexOf(item);
-      if (i > -1) arr.splice(i,1); else arr.push(item);
+      const arr=ACTIVE[key],i=arr.indexOf(item);
+      if(i>-1)arr.splice(i,1); else arr.push(item);
     });
     w.appendChild(t);
   });
 }
-
-document.getElementById('applyBtn').addEventListener('click', applyFilters);
-function applyFilters() {
-  fetch('/filter', { method:'POST', headers:{'Content-Type':'application/json'},
-    body: JSON.stringify(ACTIVE) })
-  .then(r => r.json())
-  .then(d => { if (d.error) { alert(d.error); return; } currentAnalytics=d.analytics; renderDashboard(d.analytics); })
-  .catch(() => alert('Filter failed'));
+document.getElementById('applyBtn').addEventListener('click',applyFilters);
+function applyFilters(){
+  fetch('/filter',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(ACTIVE)})
+  .then(r=>r.json()).then(d=>{
+    if(d.error){alert(d.error);return}
+    currentAnalytics=d.analytics; renderDashboard(d.analytics);
+  });
 }
-
-document.getElementById('resetBtn').addEventListener('click', () => {
-  Object.keys(ACTIVE).forEach(k => ACTIVE[k] = []);
-  document.querySelectorAll('.tag.active').forEach(t => t.classList.remove('active'));
-  uploadFiles([]); // no-op but trigger: instead just re-apply empty filter
-  fetch('/filter', { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({}) })
-  .then(r => r.json())
-  .then(d => { if (!d.error) { currentAnalytics=d.analytics; renderDashboard(d.analytics); }});
+document.getElementById('resetBtn').addEventListener('click',()=>{
+  Object.keys(ACTIVE).forEach(k=>ACTIVE[k]=[]);
+  document.querySelectorAll('.tag.active').forEach(t=>t.classList.remove('active'));
+  fetch('/filter',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({})})
+  .then(r=>r.json()).then(d=>{if(!d.error){currentAnalytics=d.analytics;renderDashboard(d.analytics)}});
 });
-
-document.getElementById('exportBtn').addEventListener('click', () => {
-  fetch('/export', { method:'POST', headers:{'Content-Type':'application/json'},
-    body: JSON.stringify(ACTIVE) })
-  .then(r => r.blob())
-  .then(blob => {
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a'); a.href=url; a.download='crm_summary.csv'; a.click();
+document.getElementById('exportBtn').addEventListener('click',()=>{
+  fetch('/export',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(ACTIVE)})
+  .then(r=>r.blob()).then(blob=>{
+    const url=URL.createObjectURL(blob);
+    const a=document.createElement('a');a.href=url;a.download='mis_summary.csv';a.click();
   });
 });
 
-// ── Render ────────────────────────────────────────────────────────────────────
-function renderDashboard(a) {
+// ═══ Render ════════════════════════════════════════════════════════════════════
+function renderDashboard(a){
   document.getElementById('uploadState').classList.add('hidden');
   document.getElementById('dash').classList.remove('hidden');
-  const k = a.kpis;
-  document.getElementById('dataInfo').textContent = `${(k.total_leads||0).toLocaleString()} leads`;
-  document.getElementById('topMeta').textContent =
-    `${a.dates.length} date(s) · ${(k.total_days||1)} day(s) · Connect ${k.connect_rate}% · Conv ${k.conv_rate}%`;
+  const k=a.kpis;
+  document.getElementById('dataInfo').textContent=`${(k.total_leads||0).toLocaleString()} leads`;
+  document.getElementById('topMeta').textContent=
+    `${a.dates.length} date(s) · ${k.total_days||1} day(s) · Connect ${k.connect_rate}% · Conv ${k.conv_rate}%`;
   renderKPIs(k);
   renderCharts(a);
   renderFunnel(a.funnel||[]);
   renderAgentTable(a.agents||[]);
+  buildQuickInsights(a);
 }
 
-function renderKPIs(k) {
-  const cards = [
-    {l:'Total Leads',   v:(k.total_leads||0).toLocaleString(), s:`${k.total_days||1} day(s) · ${k.avg_daily_leads} avg/day`, type:'blue',   badge:'', bt:''},
-    {l:'Connect Rate',  v:`${k.connect_rate}%`, s:`${(k.connected||0).toLocaleString()} reached patient`,  type:'green',  badge:k.connect_rate>=50?'✓ On target':'↓ Below 50%', bt:k.connect_rate>=50?'bg-green':'bg-amber'},
-    {l:'Conversion',    v:`${k.conv_rate}%`,    s:`${k.converted||0} converted`,                           type:'green',  badge:'Liver best: 6.5%', bt:'bg-green'},
-    {l:'Untouched',     v:`${k.untouched_rate}%`, s:`${k.untouched||0} never reached`,                     type:'red',    badge:'⚠ Fix immediately', bt:'bg-red'},
-    {l:'Hot Pipeline',  v:(k.hot_pipeline||0).toLocaleString(), s:'Callbacks + awaiting payment',           type:'amber',  badge:`${k.waiting_payment||0} payment pending`, bt:'bg-amber'},
-    {l:'Follow-up Rate',v:`${k.followup_rate}%`, s:`${k.followup||0} need next call`,                      type:'blue',   badge:'', bt:''},
-    {l:'Not Interested',v:`${k.not_int_rate}%`,  s:`${k.not_interested||0} rejections`,                    type:'amber',  badge:'Rejection signal', bt:'bg-amber'},
-    {l:'Duplicates',    v:(k.duplicates||0).toLocaleString(), s:'Deduplication needed',                     type:'purple', badge:'', bt:''},
+function renderKPIs(k){
+  const cards=[
+    {l:'Total Leads',    v:(k.total_leads||0).toLocaleString(), s:`${k.total_days||1} day(s) · ${k.avg_daily_leads} avg/day`,           type:'blue',   badge:'',                                         bt:''},
+    {l:'Connect Rate',   v:`${k.connect_rate}%`,                 s:`${(k.connected||0).toLocaleString()} reached patient`,               type:'green',  badge:k.connect_rate>=50?'✓ On target':'↓ Below 50%', bt:k.connect_rate>=50?'bg-green':'bg-amber'},
+    {l:'Conversion',     v:`${k.conv_rate}%`,                    s:`${k.converted||0} leads converted`,                                  type:'green',  badge:'Best: Liver 6.5%',                         bt:'bg-green'},
+    {l:'Untouched',      v:`${k.untouched_rate}%`,               s:`${k.untouched||0} never reached`,                                    type:'red',    badge:'⚠ Fix immediately',                        bt:'bg-red'},
+    {l:'Hot Pipeline',   v:(k.hot_pipeline||0).toLocaleString(), s:'Callbacks + awaiting payment',                                       type:'amber',  badge:`${k.waiting_payment||0} payment pending`,   bt:'bg-amber'},
+    {l:'Follow-up Rate', v:`${k.followup_rate}%`,                s:`${k.followup||0} need next call`,                                    type:'blue',   badge:'',                                         bt:''},
+    {l:'Not Interested', v:`${k.not_int_rate}%`,                  s:`${k.not_interested||0} rejections`,                                 type:'amber',  badge:'Rejection signal',                         bt:'bg-amber'},
+    {l:'Duplicates Detected',v:(k.duplicates||0).toLocaleString(),s:`${k.duplicates||0} duplicate leads found`,                          type:'purple', badge:k.duplicates>0?'Review & clean':'Clean ✓', bt:k.duplicates>0?'bg-amber':'bg-green'},
   ];
-  document.getElementById('kpiGrid').innerHTML = cards.map(c => `
-    <div class="kcard ${c.type}">
+  document.getElementById('kpiGrid').innerHTML=cards.map((c,i)=>`
+    <div class="kcard ${c.type}" style="animation-delay:${i*0.06}s">
       <div class="klabel">${c.l}</div>
       <div class="kval">${c.v}</div>
       <div class="ksub">${c.s}</div>
-      ${c.badge ? `<span class="kbadge ${c.bt}">${c.badge}</span>` : ''}
+      ${c.badge?`<span class="kbadge ${c.bt}">${c.badge}</span>`:''}
     </div>`).join('');
 }
 
-// ── Charts ────────────────────────────────────────────────────────────────────
-function dc(id) { if (charts[id]) { charts[id].destroy(); delete charts[id]; } }
+// ═══ Charts ════════════════════════════════════════════════════════════════════
+function dc(id){if(charts[id]){charts[id].destroy();delete charts[id]}}
 
-function renderCharts(a) {
+function renderCharts(a){
   renderDiseaseBar(a.disease||[]);
-  renderDaily(a.daily||[], a.single_date);
+  renderDaily(a.daily||[],a.single_date);
   renderConvBar(a.disease||[]);
   renderDispPie(a.dispositions||[]);
   renderConnBar(a.disease||[]);
   renderSource(a.sources||[]);
 }
 
-function renderDiseaseBar(dis) {
+function renderDiseaseBar(dis){
   dc('diseaseBar');
-  charts.diseaseBar = new Chart(document.getElementById('cDiseaseBar'), {
+  charts.diseaseBar=new Chart(document.getElementById('cDiseaseBar'),{
     type:'bar',
-    data:{ labels: dis.map(d=>d.Disease_Clean),
-      datasets:[
-        {label:'Total Leads', data:dis.map(d=>d.total),     backgroundColor:'#2e7dd4', borderRadius:3},
-        {label:'Connected',   data:dis.map(d=>d.connected), backgroundColor:'#1d9e75', borderRadius:3},
-      ]},
-    options:{responsive:true,maintainAspectRatio:false,
+    data:{labels:dis.map(d=>d.Disease_Clean),datasets:[
+      {label:'Total Leads',data:dis.map(d=>d.total),    backgroundColor:'#2e7dd4',borderRadius:3},
+      {label:'Connected',  data:dis.map(d=>d.connected),backgroundColor:'#1d9e75',borderRadius:3},
+    ]},
+    options:{responsive:true,maintainAspectRatio:false,animation:{duration:700,easing:'easeOutQuart'},
       plugins:{legend:{position:'top',labels:{font:{size:10},boxWidth:10,padding:8}},
         tooltip:{callbacks:{label:ctx=>` ${ctx.dataset.label}: ${ctx.parsed.y}`}}},
-      scales:{
-        x:{ticks:{font:{size:9},maxRotation:30,autoSkip:false}},
-        y:{beginAtZero:true,ticks:{font:{size:9}}}
-      }}
+      scales:{x:{ticks:{font:{size:9},maxRotation:30,autoSkip:false}},y:{beginAtZero:true,ticks:{font:{size:9}}}}}
   });
 }
 
-function renderDaily(daily, singleDate) {
+function renderDaily(daily,singleDate){
   dc('daily');
-  const title = document.getElementById('dailyChartTitle');
-
-  if (!daily.length) return;
-
-  if (singleDate) {
-    // Single date → grouped bar: Total / Connected / Ringing / Untouched
-    title.textContent = 'Lead breakdown — ' + daily[0].Date;
-    const d = daily[0];
-    const categories = ['Total Leads','Connected','Untouched','Ringing'];
-    const values     = [d.total, d.connected, d.untouched, d.ringing];
-    const colors     = ['#2e7dd4','#1d9e75','#d94040','#b86a10'];
-    charts.daily = new Chart(document.getElementById('cDaily'), {
+  const title=document.getElementById('dailyChartTitle');
+  if(!daily.length)return;
+  if(singleDate){
+    title.textContent='Lead breakdown — '+daily[0].Date;
+    const d=daily[0];
+    charts.daily=new Chart(document.getElementById('cDaily'),{
       type:'bar',
-      data:{ labels:categories,
-        datasets:[{data:values, backgroundColor:colors, borderRadius:4,
-          datalabels:{display:false}}]},
-      options:{responsive:true,maintainAspectRatio:false,
-        plugins:{legend:{display:false},
-          tooltip:{callbacks:{label:ctx=>`${ctx.parsed.y} leads`}},
-          datalabels:{display:false}},
-        scales:{
-          x:{ticks:{font:{size:10}}},
-          y:{beginAtZero:true,ticks:{font:{size:9}},
-             afterDataLimits:(scale)=>{scale.max=scale.max*1.12}}}
-      }
+      data:{labels:['Total Leads','Connected','Untouched','Ringing'],
+        datasets:[{data:[d.total,d.connected,d.untouched,d.ringing],
+          backgroundColor:['#2e7dd4','#1d9e75','#d94040','#b86a10'],borderRadius:4}]},
+      options:{responsive:true,maintainAspectRatio:false,animation:{duration:700},
+        plugins:{legend:{display:false},tooltip:{callbacks:{label:ctx=>`${ctx.parsed.y} leads`}}},
+        scales:{x:{ticks:{font:{size:10}}},y:{beginAtZero:true,ticks:{font:{size:9}},
+          afterDataLimits:s=>{s.max=s.max*1.15}}}}
     });
-    // Add value labels manually via annotation-free approach
-    // Values drawn in tooltip already; add inside bars via Chart.js callback
-    charts.daily.options.plugins.tooltip.callbacks.afterTitle = () => '';
   } else {
-    title.textContent = 'Daily lead volume & connect trend';
-    charts.daily = new Chart(document.getElementById('cDaily'), {
+    title.textContent='Daily lead volume & connect trend';
+    charts.daily=new Chart(document.getElementById('cDaily'),{
       type:'line',
-      data:{ labels: daily.map(d=>d.Date),
-        datasets:[
-          {label:'Total Leads', data:daily.map(d=>d.total),       borderColor:'#2e7dd4', backgroundColor:'rgba(46,125,212,.07)', tension:.35, fill:true,  pointRadius:4, pointHoverRadius:6, yAxisID:'y'},
-          {label:'Connect %',  data:daily.map(d=>d.connect_pct), borderColor:'#1d9e75', backgroundColor:'transparent',          tension:.35, fill:false, pointRadius:4, pointHoverRadius:6, yAxisID:'y2', borderDash:[5,3]},
-          {label:'Untouched %',data:daily.map(d=>d.untouched_pct),borderColor:'#d94040', backgroundColor:'transparent',          tension:.35, fill:false, pointRadius:3, yAxisID:'y2', borderDash:[3,3]},
-        ]},
-      options:{responsive:true,maintainAspectRatio:false,
+      data:{labels:daily.map(d=>d.Date),datasets:[
+        {label:'Total Leads',data:daily.map(d=>d.total),      borderColor:'#2e7dd4',backgroundColor:'rgba(46,125,212,.07)',tension:.35,fill:true, pointRadius:4,pointHoverRadius:6,yAxisID:'y'},
+        {label:'Connect %',  data:daily.map(d=>d.connect_pct),borderColor:'#1d9e75',backgroundColor:'transparent',          tension:.35,fill:false,pointRadius:4,pointHoverRadius:6,yAxisID:'y2',borderDash:[5,3]},
+        {label:'Untouched %',data:daily.map(d=>d.untouched_pct),borderColor:'#d94040',backgroundColor:'transparent',        tension:.35,fill:false,pointRadius:3,yAxisID:'y2',borderDash:[3,3]},
+      ]},
+      options:{responsive:true,maintainAspectRatio:false,animation:{duration:700},
         plugins:{legend:{position:'top',labels:{font:{size:10},boxWidth:10,padding:6}},
           tooltip:{mode:'index',intersect:false}},
         scales:{
           x:{ticks:{font:{size:9},maxRotation:30,autoSkip:true,maxTicksLimit:10}},
-          y: {position:'left', beginAtZero:true, ticks:{font:{size:9}}, grid:{color:'rgba(0,0,0,.05)'}},
+          y:{position:'left',beginAtZero:true,ticks:{font:{size:9}},grid:{color:'rgba(0,0,0,.05)'}},
           y2:{position:'right',beginAtZero:true,min:0,max:100,
-              ticks:{font:{size:9},callback:v=>v+'%'},grid:{drawOnChartArea:false}}
-        }}
+            ticks:{font:{size:9},callback:v=>v+'%'},grid:{drawOnChartArea:false}}}}
     });
   }
 }
 
-function renderConvBar(dis) {
+function renderConvBar(dis){
   dc('convBar');
-  const s = [...dis].sort((a,b)=>b.conv_pct-a.conv_pct);
-  charts.convBar = new Chart(document.getElementById('cConvBar'), {
+  const s=[...dis].sort((a,b)=>b.conv_pct-a.conv_pct);
+  charts.convBar=new Chart(document.getElementById('cConvBar'),{
     type:'bar',
-    data:{ labels:s.map(d=>d.Disease_Clean),
-      datasets:[{label:'Conv %', data:s.map(d=>d.conv_pct), borderRadius:3,
-        backgroundColor:s.map(d=>d.conv_pct>=4?'#1d9e75':d.conv_pct>=2?'#b86a10':'#d94040')}]},
-    options:{indexAxis:'y',responsive:true,maintainAspectRatio:false,
-      plugins:{legend:{display:false},
-        tooltip:{callbacks:{label:ctx=>` ${ctx.parsed.x}%`}}},
-      scales:{
-        x:{beginAtZero:true,ticks:{font:{size:9},callback:v=>v+'%'}},
-        y:{ticks:{font:{size:9}}}
-      }}
+    data:{labels:s.map(d=>d.Disease_Clean),datasets:[{label:'Conv %',data:s.map(d=>d.conv_pct),borderRadius:3,
+      backgroundColor:s.map(d=>d.conv_pct>=4?'#1d9e75':d.conv_pct>=2?'#b86a10':'#d94040')}]},
+    options:{indexAxis:'y',responsive:true,maintainAspectRatio:false,animation:{duration:700},
+      plugins:{legend:{display:false},tooltip:{callbacks:{label:ctx=>` ${ctx.parsed.x}%`}}},
+      scales:{x:{beginAtZero:true,ticks:{font:{size:9},callback:v=>v+'%'}},y:{ticks:{font:{size:9}}}}}
   });
 }
 
-function renderDispPie(disps) {
+function renderDispPie(disps){
   dc('dispPie');
-  const top = disps.slice(0,12);
-  charts.dispPie = new Chart(document.getElementById('cDispPie'), {
+  const top=disps.slice(0,12);
+  charts.dispPie=new Chart(document.getElementById('cDispPie'),{
     type:'doughnut',
-    data:{ labels:top.map(d=>`${d.disposition} (${d.count})`),
-      datasets:[{data:top.map(d=>d.count), backgroundColor:COLORS, borderWidth:2, borderColor:'#fff'}]},
+    data:{labels:top.map(d=>`${d.disposition} (${d.count})`),
+      datasets:[{data:top.map(d=>d.count),backgroundColor:COLORS,borderWidth:2,borderColor:'#fff'}]},
     options:{responsive:true,maintainAspectRatio:false,cutout:'45%',
+      animation:{animateRotate:true,duration:700},
       plugins:{legend:{position:'right',labels:{font:{size:8},boxWidth:8,padding:4}},
         tooltip:{callbacks:{label:ctx=>` ${ctx.label}: ${top[ctx.dataIndex].pct}%`}}}}
   });
 }
 
-function renderConnBar(dis) {
+function renderConnBar(dis){
   dc('connBar');
-  const s = [...dis].sort((a,b)=>b.connect_pct-a.connect_pct);
-  charts.connBar = new Chart(document.getElementById('cConnBar'), {
+  const s=[...dis].sort((a,b)=>b.connect_pct-a.connect_pct);
+  charts.connBar=new Chart(document.getElementById('cConnBar'),{
     type:'bar',
-    data:{ labels:s.map(d=>d.Disease_Clean),
-      datasets:[{label:'Connect %', data:s.map(d=>d.connect_pct), borderRadius:3,
-        backgroundColor:s.map(d=>d.connect_pct>=50?'#1d9e75':d.connect_pct>=35?'#2e7dd4':'#d94040')}]},
-    options:{indexAxis:'y',responsive:true,maintainAspectRatio:false,
+    data:{labels:s.map(d=>d.Disease_Clean),datasets:[{label:'Connect %',data:s.map(d=>d.connect_pct),borderRadius:3,
+      backgroundColor:s.map(d=>d.connect_pct>=50?'#1d9e75':d.connect_pct>=35?'#2e7dd4':'#d94040')}]},
+    options:{indexAxis:'y',responsive:true,maintainAspectRatio:false,animation:{duration:700},
       plugins:{legend:{display:false},tooltip:{callbacks:{label:ctx=>` ${ctx.parsed.x}%`}}},
-      scales:{
-        x:{min:0,max:100,ticks:{font:{size:9},callback:v=>v+'%'}},
-        y:{ticks:{font:{size:9}}}
-      }}
+      scales:{x:{min:0,max:100,ticks:{font:{size:9},callback:v=>v+'%'}},y:{ticks:{font:{size:9}}}}}
   });
 }
 
-function renderSource(sources) {
+function renderSource(sources){
   dc('source');
-  if (!sources.length) {
-    document.getElementById('cSource').parentElement.innerHTML = '<div style="color:var(--text3);font-size:11px;padding:40px;text-align:center">No source data</div>';
+  if(!sources.length){
+    document.getElementById('cSource').parentElement.innerHTML=
+      '<div style="color:var(--text3);font-size:11px;padding:40px;text-align:center">No source data</div>';
     return;
   }
-  charts.source = new Chart(document.getElementById('cSource'), {
+  charts.source=new Chart(document.getElementById('cSource'),{
     type:'bar',
-    data:{ labels:sources.map(s=>s.Source),
-      datasets:[
-        {label:'Total',     data:sources.map(s=>s.total),       backgroundColor:'#2e7dd4', borderRadius:3, yAxisID:'y'},
-        {label:'Conv %',    data:sources.map(s=>s.conv_pct),    backgroundColor:'#1d9e75', borderRadius:3, yAxisID:'y2'},
-        {label:'Connect %', data:sources.map(s=>s.connect_pct), backgroundColor:'#b86a10', borderRadius:3, yAxisID:'y2'},
-      ]},
-    options:{responsive:true,maintainAspectRatio:false,
+    data:{labels:sources.map(s=>s.Source),datasets:[
+      {label:'Total',    data:sources.map(s=>s.total),       backgroundColor:'#2e7dd4',borderRadius:3,yAxisID:'y'},
+      {label:'Conv %',   data:sources.map(s=>s.conv_pct),    backgroundColor:'#1d9e75',borderRadius:3,yAxisID:'y2'},
+      {label:'Connect %',data:sources.map(s=>s.connect_pct), backgroundColor:'#b86a10',borderRadius:3,yAxisID:'y2'},
+    ]},
+    options:{responsive:true,maintainAspectRatio:false,animation:{duration:700},
       plugins:{legend:{position:'top',labels:{font:{size:10},boxWidth:10,padding:6}}},
       scales:{
         x:{ticks:{font:{size:10}}},
-        y: {position:'left', beginAtZero:true, ticks:{font:{size:9}}},
+        y:{position:'left',beginAtZero:true,ticks:{font:{size:9}}},
         y2:{position:'right',beginAtZero:true,min:0,max:100,
-            ticks:{font:{size:9},callback:v=>v+'%'},grid:{drawOnChartArea:false}}
-      }}
+          ticks:{font:{size:9},callback:v=>v+'%'},grid:{drawOnChartArea:false}}}}
   });
 }
 
-// ── Funnel ────────────────────────────────────────────────────────────────────
-function renderFunnel(funnel) {
-  const funnelColors = ['#2e7dd4','#2e7dd4','#1d9e75','#b86a10','#1d9e75'];
-  document.getElementById('funnelWrap').innerHTML = funnel.map((s,i) => `
+// ═══ Funnel ═══════════════════════════════════════════════════════════════════
+function renderFunnel(funnel){
+  const fc=['#2e7dd4','#2e7dd4','#1d9e75','#b86a10','#1d9e75'];
+  document.getElementById('funnelWrap').innerHTML=funnel.map((s,i)=>`
     <div class="funnel-row">
       <div class="funnel-label">${s.stage}</div>
       <div class="funnel-bar-bg">
-        <div class="funnel-bar" style="width:${s.pct}%;background:${funnelColors[i]};min-width:${s.count>0?'30px':'0'}">
+        <div class="funnel-bar" style="width:${s.pct}%;background:${fc[i]};min-width:${s.count>0?'28px':'0'}">
           <span class="funnel-val">${s.count.toLocaleString()}</span>
         </div>
       </div>
@@ -577,16 +592,16 @@ function renderFunnel(funnel) {
     </div>`).join('');
 }
 
-// ── Agent Table ───────────────────────────────────────────────────────────────
-function renderAgentTable(agents) {
-  if (!agents.length) {
-    document.getElementById('agtTableWrap').innerHTML = '<div style="color:var(--text3);font-size:11px;padding:12px">No agent data</div>';
+// ═══ Agent Table ══════════════════════════════════════════════════════════════
+function renderAgentTable(agents){
+  if(!agents.length){
+    document.getElementById('agtTableWrap').innerHTML='<div style="color:var(--text3);font-size:11px;padding:12px">No agent data</div>';
     return;
   }
-  const rows = agents.map(a => {
-    const cp = a.conv_pct;
-    const cls = cp>=5?'pill-g':cp>=2?'pill-a':'pill-r';
-    const cc  = a.connect_pct>=50?'pill-g':a.connect_pct>=35?'pill-a':'pill-r';
+  const rows=agents.map(a=>{
+    const cp=a.conv_pct;
+    const cls=cp>=5?'pill-g':cp>=2?'pill-a':'pill-r';
+    const cc=a.connect_pct>=50?'pill-g':a.connect_pct>=35?'pill-a':'pill-r';
     return `<tr>
       <td style="font-weight:600;color:var(--text)">${a['Agent Name']}</td>
       <td>${(a.total||0).toLocaleString()}</td>
@@ -598,7 +613,7 @@ function renderAgentTable(agents) {
       <td>${a.followup_pct}%</td>
     </tr>`;
   }).join('');
-  document.getElementById('agtTableWrap').innerHTML = `
+  document.getElementById('agtTableWrap').innerHTML=`
     <table class="agt-table">
       <thead><tr>
         <th>Agent</th><th>Leads</th><th>Connected</th><th>Connect%</th>
@@ -608,25 +623,82 @@ function renderAgentTable(agents) {
     </table>`;
 }
 
-// ── AI Insights ───────────────────────────────────────────────────────────────
-function fetchInsights() {
-  const btn = document.getElementById('aiBtn');
-  const content = document.getElementById('aiContent');
-  const q = document.getElementById('aiQ').value;
-  btn.disabled = true;
-  btn.innerHTML = '<span class="spinner"></span> Analyzing...';
-  content.innerHTML = '<span class="ai-placeholder">Generating insights...</span>';
-  fetch('/insights', { method:'POST', headers:{'Content-Type':'application/json'},
-    body: JSON.stringify({ analytics: currentAnalytics, question: q }) })
-  .then(r => r.json())
-  .then(d => {
-    btn.disabled = false; btn.innerHTML = '<span>Generate Insights</span>';
-    if (d.error) { content.textContent = '⚠ ' + d.error; return; }
-    content.textContent = d.insights;
-  })
-  .catch(() => {
-    btn.disabled = false; btn.innerHTML = '<span>Generate Insights</span>';
-    content.textContent = '⚠ Failed to connect to AI service.';
+// ═══ Quick Insights (locally generated) ══════════════════════════════════════
+function buildQuickInsights(a){
+  const k=a.kpis; const dis=a.disease||[]; const agt=a.agents||[]; const src=a.sources||[];
+  const daily=a.daily||[];
+
+  const bestAgent=agt.length?[...agt].sort((x,y)=>y.conv_pct-x.conv_pct)[0]:null;
+  const worstConvAgents=agt.filter(x=>x.conv_pct===0&&x.total>=20);
+  const bestDis=dis.length?[...dis].sort((x,y)=>y.conv_pct-x.conv_pct)[0]:null;
+  const worstDis=dis.filter(x=>x.conv_pct===0&&x.total>=20);
+  const lowDay=daily.length?[...daily].sort((x,y)=>x.connect_pct-y.connect_pct)[0]:null;
+  const fbSrc=src.find(s=>s.Source==='Facebook');
+  const waSrc=src.find(s=>s.Source==='WhatsApp');
+  const preeti=agt.find(a=>a['Agent Name']==='Preeti');
+
+  allInsights=[
+    // Red - critical
+    {dot:'dot-r',text:`🔴 ${k.untouched_rate}% leads (${k.untouched}) are untouched — agents never called or still ringing. This is the single biggest revenue leak.`},
+    {dot:'dot-r',text:worstConvAgents.length>0?`🔴 ${worstConvAgents.map(a=>a['Agent Name']).join(', ')} have 0% conversion despite handling ${worstConvAgents.reduce((s,a)=>s+a.total,0)} leads — urgent coaching needed.`:`🔴 ${k.not_int_rate}% of leads rejected — high Not Interested rate signals pitch quality issue.`},
+    {dot:'dot-r',text:preeti?`🔴 Preeti handled ${preeti.total} leads with ${preeti.conv_pct}% conversion — highest lead count with lowest output. Needs immediate manager review.`:`🔴 ${k.not_int_rate}% rejection rate — review sales script effectiveness.`},
+    {dot:'dot-r',text:lowDay?`🔴 ${lowDay.Date} was worst day — ${lowDay.connect_pct}% connect rate, ${lowDay.untouched_pct}% untouched. Investigate cause (system issue / absent agents / lead quality).`:`🔴 Follow-up rate ${k.followup_rate}% — many warm leads may be going cold.`},
+    // Amber - watch
+    {dot:'dot-a',text:waSrc&&fbSrc?`🟡 WhatsApp (${waSrc.conv_pct}% conv) performs 3× worse than Facebook (${fbSrc.conv_pct}% conv). ${waSrc.total} WA leads wasted — review WhatsApp handling strategy.`:`🟡 ${k.duplicates} duplicate leads detected — clean CRM data to avoid agents wasting time.`},
+    {dot:'dot-a',text:`🟡 ${k.waiting_payment} leads are in 'Waiting For Payment' — follow up TODAY to close this month's revenue.`},
+    {dot:'dot-a',text:`🟡 ${k.callbacks} callbacks scheduled — ensure agents prioritise these before fresh leads.`},
+    {dot:'dot-a',text:worstDis.length?`🟡 ${worstDis.map(d=>d.Disease_Clean).join(', ')} show 0% conversion with ${worstDis.reduce((s,d)=>s+d.total,0)} leads — review messaging for these diseases.`:`🟡 Connect rate ${k.connect_rate}% — target is 50%+. Focus on unreachable leads.`},
+    // Green - good
+    {dot:'dot-g',text:bestAgent?`🟢 ${bestAgent['Agent Name']} is top performer: ${bestAgent.conv_pct}% conversion from ${bestAgent.total} leads — use as benchmark for team training.`:`🟢 Hot pipeline of ${k.hot_pipeline} leads ready to convert — prioritise follow-up.`},
+    {dot:'dot-g',text:bestDis?`🟢 ${bestDis.Disease_Clean} leads convert at ${bestDis.conv_pct}% — highest ROI disease. Increase lead volume here for maximum revenue.`:`🟢 Conversion funnel shows ${k.conv_rate}% conversion — focus on closing the hot pipeline.`},
+    {dot:'dot-b',text:`💡 If untouched rate reduces from ${k.untouched_rate}% to 20%, estimated ${Math.round(k.untouched*0.02)} additional conversions possible at current conv rate.`},
+    {dot:'dot-b',text:`💡 ${k.hot_pipeline} hot pipeline leads exist — converting even 30% would add ${Math.round(k.hot_pipeline*0.3)} conversions immediately.`},
+  ];
+
+  insightPage=0;
+  showInsightPage();
+}
+
+function showInsightPage(){
+  const start=insightPage*5;
+  const slice=allInsights.slice(start,start+5);
+  const btn=document.getElementById('qiNextBtn');
+
+  document.getElementById('qiList').innerHTML=slice.map((ins,i)=>`
+    <li class="qi-item" style="animation-delay:${i*0.07}s">
+      <span class="qi-dot ${ins.dot}"></span>
+      <span>${ins.text}</span>
+    </li>`).join('');
+
+  const nextStart=(insightPage+1)*5;
+  if(nextStart>=allInsights.length){
+    btn.textContent='← Start Over'; 
+  } else {
+    btn.textContent=`Show More (${Math.min(5,allInsights.length-nextStart)} more) →`;
+  }
+}
+
+function showNextInsights(){
+  insightPage=(insightPage+1)*5>=allInsights.length?0:insightPage+1;
+  showInsightPage();
+}
+
+// ═══ AI Insights ══════════════════════════════════════════════════════════════
+function fetchInsights(){
+  const btn=document.getElementById('aiBtn');
+  const content=document.getElementById('aiContent');
+  const q=document.getElementById('aiQ').value;
+  btn.disabled=true; btn.innerHTML='<span class="spinner"></span> Analyzing...';
+  content.innerHTML='<span class="ai-placeholder">Generating insights...</span>';
+  fetch('/insights',{method:'POST',headers:{'Content-Type':'application/json'},
+    body:JSON.stringify({analytics:currentAnalytics,question:q})})
+  .then(r=>r.json()).then(d=>{
+    btn.disabled=false; btn.innerHTML='<span>Generate Insights</span>';
+    if(d.error){content.textContent='⚠ '+d.error;return}
+    content.textContent=d.insights;
+  }).catch(()=>{
+    btn.disabled=false; btn.innerHTML='<span>Generate Insights</span>';
+    content.textContent='⚠ Failed to connect to AI service.';
   });
 }
 </script>
