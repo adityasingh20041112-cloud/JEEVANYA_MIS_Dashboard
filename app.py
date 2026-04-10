@@ -5,24 +5,15 @@ from dotenv import load_dotenv
 import pandas as pd
 
 load_dotenv()
-
-from utils.analytics import (
-    process_csv, get_full_analytics, filter_df, build_groq_context
-)
+from utils.analytics import process_csv, get_full_analytics, filter_df, build_groq_context
 
 app = Flask(__name__)
 app.secret_key = os.getenv('FLASK_SECRET_KEY', 'dev-secret-change-in-prod')
 app.config['UPLOAD_FOLDER'] = 'uploads'
-app.config['MAX_CONTENT_LENGTH'] = 16 * 1024 * 1024
-ALLOWED = {'csv'}
-
+app.config['MAX_CONTENT_LENGTH'] = 32 * 1024 * 1024
 os.makedirs('uploads', exist_ok=True)
 
-# In-memory store: session_id -> DataFrame
 DATA_STORE = {}
-
-def allowed_file(filename):
-    return '.' in filename and filename.rsplit('.', 1)[1].lower() in ALLOWED
 
 @app.route('/')
 def index():
@@ -32,29 +23,27 @@ def index():
 def upload():
     if 'files' not in request.files:
         return jsonify({'error': 'No files provided'}), 400
-
     files = request.files.getlist('files')
     if not files or all(f.filename == '' for f in files):
         return jsonify({'error': 'No files selected'}), 400
 
-    dfs = []
-    filenames = []
+    dfs, filenames, errors = [], [], []
     for f in files:
-        if f and allowed_file(f.filename):
-            fname = secure_filename(f.filename)
-            fpath = os.path.join(app.config['UPLOAD_FOLDER'], fname)
-            f.save(fpath)
-            try:
-                df = process_csv(fpath)
-                dfs.append(df)
-                filenames.append(fname)
-            except Exception as e:
-                return jsonify({'error': f'Error in {fname}: {str(e)}'}), 400
-        else:
-            return jsonify({'error': f'Invalid file type: {f.filename}'}), 400
+        if not f.filename.lower().endswith('.csv'):
+            errors.append(f'{f.filename}: not a CSV')
+            continue
+        fname = secure_filename(f.filename)
+        fpath = os.path.join(app.config['UPLOAD_FOLDER'], fname)
+        f.save(fpath)
+        try:
+            df = process_csv(fpath)
+            dfs.append(df)
+            filenames.append(fname)
+        except Exception as e:
+            errors.append(f'{fname}: {str(e)}')
 
     if not dfs:
-        return jsonify({'error': 'No valid CSV files'}), 400
+        return jsonify({'error': 'No valid CSV files. ' + ' | '.join(errors)}), 400
 
     combined = pd.concat(dfs, ignore_index=True)
     sid = str(uuid.uuid4())
@@ -63,81 +52,85 @@ def upload():
 
     analytics = get_full_analytics(combined)
     return jsonify({
-        'success': True,
-        'files': filenames,
-        'total_rows': len(combined),
-        'analytics': analytics
+        'success': True, 'files': filenames,
+        'total_rows': len(combined), 'analytics': analytics,
+        'warnings': errors
     })
 
 @app.route('/filter', methods=['POST'])
 def filter_data():
     sid = session.get('sid')
     if not sid or sid not in DATA_STORE:
-        return jsonify({'error': 'No data loaded'}), 400
-
+        return jsonify({'error': 'No data loaded. Please upload a CSV first.'}), 400
     df = DATA_STORE[sid]
-    body = request.get_json()
-
-    dates    = body.get('dates') or None
-    diseases = body.get('diseases') or None
-    agents   = body.get('agents') or None
-    sources  = body.get('sources') or None
-
-    filtered = filter_df(df, dates=dates, diseases=diseases, agents=agents, sources=sources)
-
+    body = request.get_json() or {}
+    filtered = filter_df(
+        df,
+        dates=body.get('dates') or None,
+        diseases=body.get('diseases') or None,
+        agents=body.get('agents') or None,
+        sources=body.get('sources') or None
+    )
     if len(filtered) == 0:
-        return jsonify({'error': 'No data matches filters'}), 400
-
-    analytics = get_full_analytics(filtered)
-    return jsonify({'success': True, 'analytics': analytics})
+        return jsonify({'error': 'No data matches selected filters'}), 400
+    return jsonify({'success': True, 'analytics': get_full_analytics(filtered)})
 
 @app.route('/insights', methods=['POST'])
 def get_insights():
     sid = session.get('sid')
     if not sid or sid not in DATA_STORE:
         return jsonify({'error': 'No data loaded'}), 400
-
     api_key = os.getenv('GROQ_API_KEY')
     if not api_key:
-        return jsonify({'error': 'GROQ_API_KEY not set in .env'}), 400
-
-    body = request.get_json()
-    analytics = body.get('analytics', {})
-    user_question = body.get('question', '')
-
-    df = DATA_STORE[sid]
-    context = build_groq_context(analytics if analytics else get_full_analytics(df))
-
+        return jsonify({'error': 'GROQ_API_KEY not set in .env file'}), 400
+    body = request.get_json() or {}
+    analytics = body.get('analytics') or get_full_analytics(DATA_STORE[sid])
+    question  = body.get('question', '').strip()
+    context   = build_groq_context(analytics)
     try:
         from groq import Groq
         client = Groq(api_key=api_key)
+        sys_prompt = """You are a senior CRM analytics expert for Jeevanya Ayurveda (ayurvedic healthcare).
+Analyze CRM lead data and give sharp, actionable insights to management.
+Be concise and direct. Use bullet points. Highlight what needs immediate action.
+Format: 🔴 Critical Issues | 🟡 Watch Points | 🟢 What's Working | 💡 Recommendations
+Keep response under 400 words."""
+        user_msg = f"Analyze this CRM data:\n\n{context}"
+        if question:
+            user_msg += f"\n\nSpecific question: {question}"
+        else:
+            user_msg += "\n\nGive complete performance analysis with top 5 actionable recommendations."
 
-        system_prompt = """You are a senior CRM analytics expert for Jeevanya Ayurveda, an ayurvedic healthcare company.
-Your job is to analyze CRM lead data and give sharp, actionable insights to management.
-Be concise, direct, and professional. Use bullet points. Highlight what needs immediate action.
-Focus on: conversion opportunities, agent performance gaps, waste/inefficiency, and revenue impact.
-Format as: 🔴 Critical Issues | 🟡 Watch Points | 🟢 What's Working | 💡 Recommendations"""
-
-        user_msg = f"""Analyze this CRM data and provide insights:
-
-{context}
-
-{f'Specific question: {user_question}' if user_question else 'Give a complete performance analysis with actionable recommendations.'}"""
-
-        response = client.chat.completions.create(
-            model='llama3-70b-8192',
-            messages=[
-                {'role': 'system', 'content': system_prompt},
-                {'role': 'user',   'content': user_msg}
-            ],
-            max_tokens=1000,
-            temperature=0.3
+        resp = client.chat.completions.create(
+            model='llama-3.3-70b-versatile',
+            messages=[{'role':'system','content':sys_prompt},{'role':'user','content':user_msg}],
+            max_tokens=800, temperature=0.3
         )
-        insight_text = response.choices[0].message.content
-        return jsonify({'success': True, 'insights': insight_text})
-
+        return jsonify({'success': True, 'insights': resp.choices[0].message.content})
     except Exception as e:
-        return jsonify({'error': f'Groq API error: {str(e)}'}), 500
+        return jsonify({'error': f'AI error: {str(e)}'}), 500
+
+@app.route('/export', methods=['POST'])
+def export_summary():
+    """Export filtered summary as CSV"""
+    sid = session.get('sid')
+    if not sid or sid not in DATA_STORE:
+        return jsonify({'error': 'No data loaded'}), 400
+    body = request.get_json() or {}
+    df = DATA_STORE[sid]
+    filtered = filter_df(df,
+        dates=body.get('dates') or None, diseases=body.get('diseases') or None,
+        agents=body.get('agents') or None, sources=body.get('sources') or None)
+    from io import StringIO
+    out = StringIO()
+    from utils.analytics import get_disease_breakdown, get_kpis
+    dis = get_disease_breakdown(filtered)
+    kpi = get_kpis(filtered)
+    summary = pd.DataFrame(dis)
+    csv_data = summary.to_csv(index=False)
+    from flask import Response
+    return Response(csv_data, mimetype='text/csv',
+        headers={'Content-Disposition': 'attachment; filename=crm_summary.csv'})
 
 @app.route('/health')
 def health():

@@ -2,30 +2,27 @@ import pandas as pd
 import numpy as np
 
 DISEASE_MAP = {
-    'Liver': ['Liver', 'Liver Disease', 'Liver_WA'],
-    'Kidney': ['Kidney'],
-    'Sexual Wellness': ['Sexual Wellness', 'Wellness'],
-    'Skin': ['Skin Issues', 'Skin_Issues'],
-    'Others': ['Others', 'General Ayurvedic Consultation', 'Gollblader', 'General consultation'],
-    'Joint Pain': ['Joint Pain'],
-    'Diabetes Issues': ['Diabetes Issues'],
-    'Direct Query': ['Direct Query'],
-    'Gut Disease': ['Gut Disease'],
-    'Heart Disease': ['Heart Disease'],
+    'Liver':              ['Liver', 'Liver Disease', 'Liver_WA'],
+    'Kidney':             ['Kidney'],
+    'Sexual Wellness':    ['Sexual Wellness', 'Wellness'],
+    'Skin':               ['Skin Issues', 'Skin_Issues'],
+    'Others':             ['Others', 'General Ayurvedic Consultation', 'Gollblader', 'General consultation'],
+    'Joint Pain':         ['Joint Pain'],
+    'Diabetes Issues':    ['Diabetes Issues'],
+    'Gut Disease':        ['Gut Disease'],
+    'Heart Disease':      ['Heart Disease'],
     'Respiratory Issues': ['Respiratory Issues'],
-    'Mixed': ['Mixed'],
-    'No Disease / WA': [''],
+    'Mixed':              ['Mixed'],
+    'Direct Query':       ['', 'Direct Query'],
 }
 
-CONNECTED = [
-    'NO QUERY', 'Not Interested', 'Call Back', 'Closed', 'Report Required',
-    'Price Issue', 'Payment Confimed', 'Waiting For Payment', 'Not Eligible',
-    'Fake Call', 'Existing PT', 'Language Barrier', 'Positive', 'Voice Issues',
-    'DOCTOR APPOINTMENT'
-]
-CONVERTED = ['Payment Confimed', 'Closed', 'Waiting For Payment']
-FOLLOWUP  = ['Call Back', 'Report Required', 'Price Issue', 'Waiting For Payment']
-HOT_PIPELINE = ['Call Back', 'Waiting For Payment', 'Report Required', 'Positive', 'DOCTOR APPOINTMENT']
+CONNECTED = ['NO QUERY','Not Interested','Call Back','Closed','Report Required',
+             'Price Issue','Payment Confimed','Waiting For Payment','Not Eligible',
+             'Fake Call','Existing PT','Language Barrier','Positive','Voice Issues','DOCTOR APPOINTMENT']
+CONVERTED    = ['Payment Confimed','Closed','Waiting For Payment']
+FOLLOWUP     = ['Call Back','Report Required','Price Issue','Waiting For Payment']
+HOT_PIPELINE = ['Call Back','Waiting For Payment','Report Required','Positive','DOCTOR APPOINTMENT']
+NOT_REACHED  = ['Ringing','SWITCH OFF','INCOMING OFF','HANG UP','Busy','Invalid Number','No Disposition']
 
 def map_disease(d):
     d = str(d).strip()
@@ -35,174 +32,183 @@ def map_disease(d):
     return 'Others'
 
 def process_csv(filepath):
-    df = pd.read_csv(filepath)
-    df.columns = [c.strip() for c in df.columns]
+    try:
+        df = pd.read_csv(filepath, on_bad_lines='skip', dtype=str,
+                         usecols=lambda c: True)
+        # Keep only first 11 columns
+        df = df.iloc[:, :11]
+    except Exception:
+        df = pd.read_csv(filepath, on_bad_lines='skip', dtype=str)
 
-    required = ['Date', 'Disease', 'Latest Disposition']
-    for col in required:
-        if col not in df.columns:
-            raise ValueError(f"Missing column: {col}")
+    df.columns = [str(c).strip() for c in df.columns[:11]]
 
-    df['Latest Disposition'] = df['Latest Disposition'].str.strip().fillna('No Disposition')
-    df['Disease'] = df['Disease'].str.strip().fillna('')
-    df['Date'] = df['Date'].str.strip()
-    df['Agent Name'] = df['Agent Name'].str.strip().fillna('Unassigned') if 'Agent Name' in df.columns else 'Unassigned'
-    df['Source'] = df['Source'].str.strip().fillna('Unknown') if 'Source' in df.columns else 'Unknown'
+    # Ensure required columns exist
+    expected = ['Date','Lead ID','Source','Disease','Agent Name',
+                'Full Name','Mobile','Email','City','State','Latest Disposition']
+    if len(df.columns) == 11:
+        df.columns = expected
 
-    df['Disease_Clean'] = df['Disease'].apply(map_disease)
-    df['is_connected']  = df['Latest Disposition'].isin(CONNECTED)
-    df['is_converted']  = df['Latest Disposition'].isin(CONVERTED)
-    df['is_followup']   = df['Latest Disposition'].isin(FOLLOWUP)
-    df['is_hot']        = df['Latest Disposition'].isin(HOT_PIPELINE)
-    df['is_untouched']  = df['Latest Disposition'].isin(['No Disposition', 'Ringing'])
+    df['Latest Disposition'] = df['Latest Disposition'].fillna('No Disposition').str.strip()
+    df['Disease']    = df['Disease'].fillna('').str.strip()
+    df['Date']       = df['Date'].fillna('').str.strip()
+    df['Agent Name'] = df['Agent Name'].fillna('Unassigned').str.strip()
+    df['Source']     = df['Source'].fillna('Unknown').str.strip()
 
+    df = df[df['Date'] != ''].copy()
+
+    df['Disease_Clean']  = df['Disease'].apply(map_disease)
+    df['is_connected']   = df['Latest Disposition'].isin(CONNECTED)
+    df['is_converted']   = df['Latest Disposition'].isin(CONVERTED)
+    df['is_followup']    = df['Latest Disposition'].isin(FOLLOWUP)
+    df['is_hot']         = df['Latest Disposition'].isin(HOT_PIPELINE)
+    df['is_untouched']   = df['Latest Disposition'].isin(['No Disposition','Ringing'])
+    df['is_not_reached'] = df['Latest Disposition'].isin(NOT_REACHED)
     return df
 
 def get_kpis(df):
-    total       = len(df)
+    total = len(df)
+    if total == 0: return {}
     connected   = int(df['is_connected'].sum())
     converted   = int(df['is_converted'].sum())
     followup    = int(df['is_followup'].sum())
     hot         = int(df['is_hot'].sum())
     untouched   = int(df['is_untouched'].sum())
-    not_int     = int((df['Latest Disposition'] == 'Not Interested').sum())
-    waiting_pay = int((df['Latest Disposition'] == 'Waiting For Payment').sum())
-    callbacks   = int((df['Latest Disposition'] == 'Call Back').sum())
-
+    not_reached = int(df['is_not_reached'].sum())
+    not_int     = int((df['Latest Disposition']=='Not Interested').sum())
+    waiting_pay = int((df['Latest Disposition']=='Waiting For Payment').sum())
+    callbacks   = int((df['Latest Disposition']=='Call Back').sum())
+    duplicates  = int((df['Latest Disposition']=='DUPLICATE').sum())
     return {
-        'total_leads':      total,
-        'connected':        connected,
-        'converted':        converted,
-        'followup':         followup,
-        'hot_pipeline':     hot,
-        'untouched':        untouched,
-        'not_interested':   not_int,
-        'waiting_payment':  waiting_pay,
-        'callbacks':        callbacks,
-        'connect_rate':     round(connected / total * 100, 1) if total else 0,
-        'conv_rate':        round(converted / total * 100, 1) if total else 0,
-        'followup_rate':    round(followup  / total * 100, 1) if total else 0,
-        'untouched_rate':   round(untouched / total * 100, 1) if total else 0,
-        'not_int_rate':     round(not_int   / total * 100, 1) if total else 0,
+        'total_leads': total, 'connected': connected, 'converted': converted,
+        'followup': followup, 'hot_pipeline': hot, 'untouched': untouched,
+        'not_reached': not_reached, 'not_interested': not_int,
+        'waiting_payment': waiting_pay, 'callbacks': callbacks, 'duplicates': duplicates,
+        'total_days': df['Date'].nunique(),
+        'avg_daily_leads': round(total/max(df['Date'].nunique(),1),1),
+        'connect_rate':     round(connected/total*100,1),
+        'conv_rate':        round(converted/total*100,1),
+        'followup_rate':    round(followup/total*100,1),
+        'untouched_rate':   round(untouched/total*100,1),
+        'not_int_rate':     round(not_int/total*100,1),
+        'not_reached_rate': round(not_reached/total*100,1),
     }
 
 def get_disease_breakdown(df):
     grp = df.groupby('Disease_Clean').agg(
-        total       =('is_connected', 'count'),
-        connected   =('is_connected', 'sum'),
-        converted   =('is_converted', 'sum'),
-        followup    =('is_followup',  'sum'),
+        total=('is_connected','count'), connected=('is_connected','sum'),
+        converted=('is_converted','sum'), followup=('is_followup','sum')
     ).reset_index()
-    grp['connect_pct'] = (grp['connected'] / grp['total'] * 100).round(1)
-    grp['conv_pct']    = (grp['converted'] / grp['total'] * 100).round(1)
-    grp['followup_pct']= (grp['followup']  / grp['total'] * 100).round(1)
-    return grp.sort_values('total', ascending=False).to_dict('records')
+    grp['connect_pct']  = (grp['connected']/grp['total']*100).round(1)
+    grp['conv_pct']     = (grp['converted']/grp['total']*100).round(1)
+    grp['followup_pct'] = (grp['followup'] /grp['total']*100).round(1)
+    return grp.sort_values('total',ascending=False).to_dict('records')
 
 def get_daily_trend(df):
     grp = df.groupby('Date').agg(
-        total       =('is_connected', 'count'),
-        connected   =('is_connected', 'sum'),
-        converted   =('is_converted', 'sum'),
-        untouched   =('is_untouched', 'sum'),
+        total=('is_connected','count'), connected=('is_connected','sum'),
+        converted=('is_converted','sum'), untouched=('is_untouched','sum'),
+        ringing=('Latest Disposition', lambda x:(x=='Ringing').sum()),
     ).reset_index()
-    grp['connect_pct']  = (grp['connected'] / grp['total'] * 100).round(1)
-    grp['untouched_pct']= (grp['untouched'] / grp['total'] * 100).round(1)
-    grp['conv_pct']     = (grp['converted'] / grp['total'] * 100).round(1)
+    grp['connect_pct']   = (grp['connected']/grp['total']*100).round(1)
+    grp['untouched_pct'] = (grp['untouched']/grp['total']*100).round(1)
+    grp['conv_pct']      = (grp['converted']/grp['total']*100).round(1)
     return grp.sort_values('Date').to_dict('records')
 
 def get_disposition_breakdown(df):
     grp = df['Latest Disposition'].value_counts().reset_index()
-    grp.columns = ['disposition', 'count']
-    grp['pct'] = (grp['count'] / len(df) * 100).round(1)
+    grp.columns = ['disposition','count']
+    grp['pct'] = (grp['count']/len(df)*100).round(1)
     return grp.to_dict('records')
 
 def get_source_breakdown(df):
-    if 'Source' not in df.columns:
-        return []
     grp = df.groupby('Source').agg(
-        total     =('is_connected', 'count'),
-        connected =('is_connected', 'sum'),
-        converted =('is_converted', 'sum'),
+        total=('is_connected','count'), connected=('is_connected','sum'),
+        converted=('is_converted','sum')
     ).reset_index()
-    grp['connect_pct'] = (grp['connected'] / grp['total'] * 100).round(1)
-    grp['conv_pct']    = (grp['converted'] / grp['total'] * 100).round(1)
-    return grp.sort_values('total', ascending=False).to_dict('records')
+    grp['connect_pct'] = (grp['connected']/grp['total']*100).round(1)
+    grp['conv_pct']    = (grp['converted']/grp['total']*100).round(1)
+    return grp.sort_values('total',ascending=False).to_dict('records')
 
 def get_agent_performance(df):
-    if 'Agent Name' not in df.columns:
-        return []
     grp = df.groupby('Agent Name').agg(
-        total     =('is_connected', 'count'),
-        connected =('is_connected', 'sum'),
-        converted =('is_converted', 'sum'),
+        total=('is_connected','count'), connected=('is_connected','sum'),
+        converted=('is_converted','sum'), followup=('is_followup','sum')
     ).reset_index()
-    grp['connect_pct'] = (grp['connected'] / grp['total'] * 100).round(1)
-    grp['conv_pct']    = (grp['converted'] / grp['total'] * 100).round(1)
-    grp = grp[grp['total'] >= 5]
-    return grp.sort_values('conv_pct', ascending=False).to_dict('records')
+    grp['connect_pct']  = (grp['connected']/grp['total']*100).round(1)
+    grp['conv_pct']     = (grp['converted']/grp['total']*100).round(1)
+    grp['followup_pct'] = (grp['followup'] /grp['total']*100).round(1)
+    return grp[grp['total']>=5].sort_values('conv_pct',ascending=False).to_dict('records')
+
+def get_conversion_funnel(df):
+    total     = len(df)
+    reached   = int((~df['Latest Disposition'].isin(['No Disposition','Ringing'])).sum())
+    connected = int(df['is_connected'].sum())
+    followup  = int(df['is_followup'].sum())
+    converted = int(df['is_converted'].sum())
+    return [
+        {'stage':'Total Leads', 'count':total,     'pct':100.0},
+        {'stage':'Reached',     'count':reached,   'pct':round(reached/total*100,1)},
+        {'stage':'Connected',   'count':connected, 'pct':round(connected/total*100,1)},
+        {'stage':'Follow-up',   'count':followup,  'pct':round(followup/total*100,1)},
+        {'stage':'Converted',   'count':converted, 'pct':round(converted/total*100,1)},
+    ]
+
+def get_disease_source_split(df):
+    """Disease breakdown by source — for stacked bar"""
+    grp = df.groupby(['Disease_Clean','Source']).size().reset_index(name='count')
+    return grp.to_dict('records')
 
 def get_full_analytics(df):
     return {
-        'kpis':          get_kpis(df),
-        'disease':       get_disease_breakdown(df),
-        'daily':         get_daily_trend(df),
-        'dispositions':  get_disposition_breakdown(df),
-        'sources':       get_source_breakdown(df),
-        'agents':        get_agent_performance(df),
-        'dates':         sorted(df['Date'].unique().tolist()),
-        'disease_list':  sorted(df['Disease_Clean'].unique().tolist()),
-        'agent_list':    sorted(df['Agent Name'].unique().tolist()) if 'Agent Name' in df.columns else [],
-        'source_list':   sorted(df['Source'].unique().tolist()) if 'Source' in df.columns else [],
+        'kpis':         get_kpis(df),
+        'disease':      get_disease_breakdown(df),
+        'daily':        get_daily_trend(df),
+        'dispositions': get_disposition_breakdown(df),
+        'sources':      get_source_breakdown(df),
+        'agents':       get_agent_performance(df),
+        'funnel':       get_conversion_funnel(df),
+        'disease_source': get_disease_source_split(df),
+        'dates':        sorted(df['Date'].unique().tolist()),
+        'disease_list': sorted(df['Disease_Clean'].unique().tolist()),
+        'agent_list':   sorted(df['Agent Name'].unique().tolist()),
+        'source_list':  sorted(df['Source'].unique().tolist()),
+        'single_date':  df['Date'].nunique() == 1,
     }
 
 def filter_df(df, dates=None, diseases=None, agents=None, sources=None):
-    if dates:
-        df = df[df['Date'].isin(dates)]
-    if diseases:
-        df = df[df['Disease_Clean'].isin(diseases)]
-    if agents:
-        df = df[df['Agent Name'].isin(agents)]
-    if sources:
-        df = df[df['Source'].isin(sources)]
-    return df
+    if dates:    df = df[df['Date'].isin(dates)]
+    if diseases: df = df[df['Disease_Clean'].isin(diseases)]
+    if agents:   df = df[df['Agent Name'].isin(agents)]
+    if sources:  df = df[df['Source'].isin(sources)]
+    return df.copy()
 
 def build_groq_context(analytics):
-    kpi = analytics['kpis']
-    dis = analytics['disease']
-    agt = analytics['agents']
-    src = analytics['sources']
-    daily = analytics['daily']
-
-    best_disease = max(dis, key=lambda x: x['conv_pct']) if dis else {}
-    worst_agent  = min(agt, key=lambda x: x['conv_pct']) if agt else {}
-    best_agent   = max(agt, key=lambda x: x['conv_pct']) if agt else {}
-
-    low_day = min(daily, key=lambda x: x['connect_pct']) if daily else {}
-
-    context = f"""
-CRM DATA SUMMARY — Jeevanya Ayurveda
-
-OVERALL KPIs:
-- Total Leads: {kpi['total_leads']}
-- Connected: {kpi['connected']} ({kpi['connect_rate']}%)
-- Converted: {kpi['converted']} ({kpi['conv_rate']}%)
-- Untouched (never reached): {kpi['untouched']} ({kpi['untouched_rate']}%)
-- Hot Pipeline: {kpi['hot_pipeline']} leads
-- Waiting for Payment: {kpi['waiting_payment']} leads
-- Call Back scheduled: {kpi['callbacks']} leads
-- Not Interested: {kpi['not_interested']} ({kpi['not_int_rate']}%)
-
-DISEASE PERFORMANCE:
-{chr(10).join([f"- {d['Disease_Clean']}: {d['total']} leads, {d['conv_pct']}% conv, {d['connect_pct']}% connect, {d['followup_pct']}% follow-up" for d in dis])}
-
-SOURCE PERFORMANCE:
-{chr(10).join([f"- {s['Source']}: {s['total']} leads, {s['conv_pct']}% conv, {s['connect_pct']}% connect" for s in src])}
-
-AGENT PERFORMANCE (top/bottom):
-Best: {best_agent.get('Agent Name','N/A')} — {best_agent.get('conv_pct',0)}% conv, {best_agent.get('connect_pct',0)}% connect from {best_agent.get('total',0)} leads
-Worst: {worst_agent.get('Agent Name','N/A')} — {worst_agent.get('conv_pct',0)}% conv from {worst_agent.get('total',0)} leads
-{chr(10).join([f"- {a['Agent Name']}: {a['total']} leads, {a['conv_pct']}% conv, {a['connect_pct']}% connect" for a in agt[:8]])}
-
-ANOMALY: Lowest connect day: {low_day.get('Date','N/A')} — {low_day.get('connect_pct',0)}% connect, {low_day.get('untouched_pct',0)}% untouched
-"""
-    return context.strip()
+    kpi   = analytics.get('kpis', {})
+    dis   = analytics.get('disease', [])
+    agt   = analytics.get('agents', [])
+    src   = analytics.get('sources', [])
+    daily = analytics.get('daily', [])
+    fun   = analytics.get('funnel', [])
+    best_dis  = max(dis, key=lambda x: x['conv_pct'],     default={})
+    best_agt  = max(agt, key=lambda x: x['conv_pct'],     default={})
+    worst_agt = min(agt, key=lambda x: x['conv_pct'],     default={})
+    low_day   = min(daily, key=lambda x: x['connect_pct'], default={})
+    lines = [
+        "CRM DATA SUMMARY — Jeevanya Ayurveda", "",
+        f"OVERALL: {kpi.get('total_leads',0)} leads | {kpi.get('connect_rate',0)}% connect | {kpi.get('conv_rate',0)}% conv | {kpi.get('untouched_rate',0)}% untouched | {kpi.get('avg_daily_leads',0)} avg/day",
+        f"Pipeline: {kpi.get('hot_pipeline',0)} hot | {kpi.get('waiting_payment',0)} payment pending | {kpi.get('callbacks',0)} callbacks | {kpi.get('duplicates',0)} duplicates",
+        "", "FUNNEL:",
+    ] + [f"  {s['stage']}: {s['count']} ({s['pct']}%)" for s in fun] + [
+        "", "DISEASE:",
+    ] + [f"  {d['Disease_Clean']}: {d['total']} leads | {d['conv_pct']}% conv | {d['connect_pct']}% connect" for d in dis] + [
+        "", "SOURCE:",
+    ] + [f"  {s['Source']}: {s['total']} leads | {s['conv_pct']}% conv | {s['connect_pct']}% connect" for s in src] + [
+        "", "AGENTS (top 10):",
+    ] + [f"  {a['Agent Name']}: {a['total']} leads | {a['conv_pct']}% conv | {a['connect_pct']}% connect" for a in agt[:10]] + [
+        "",
+        f"BEST DISEASE: {best_dis.get('Disease_Clean','N/A')} — {best_dis.get('conv_pct',0)}% conv",
+        f"BEST AGENT: {best_agt.get('Agent Name','N/A')} — {best_agt.get('conv_pct',0)}% conv",
+        f"NEEDS COACHING: {worst_agt.get('Agent Name','N/A')} — {worst_agt.get('conv_pct',0)}% conv from {worst_agt.get('total',0)} leads",
+        f"WORST DAY: {low_day.get('Date','N/A')} — {low_day.get('connect_pct',0)}% connect, {low_day.get('untouched_pct',0)}% untouched",
+    ]
+    return "\n".join(lines)
