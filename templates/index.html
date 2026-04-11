@@ -2,288 +2,571 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width,initial-scale=1.0">
+<meta name="viewport" content="width=device-width,initial-scale=1.0,maximum-scale=1.0">
 <title>Jeevanya Ayurveda — MIS Dashboard</title>
 <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
 <style>
+/* ═══════════════════════════════════════════════
+   DESIGN TOKENS — Green + Orange brand palette
+═══════════════════════════════════════════════ */
 :root{
-  --bg:#f5f4f0;--surface:#fff;--border:#e5e3dc;--border2:#ccc9be;
-  --text:#1a1a1a;--text2:#52524e;--text3:#8a8880;
-  --accent:#2c5f2e;--orange:#e8622a;--blue:#2e4a7c;
-  --green:#1d9e75;--red:#d94040;--amber:#b86a10;--sky:#2e7dd4;
-  --radius:10px;--sh:0 1px 3px rgba(0,0,0,.07);
+  --bg:#f7f6f2;
+  --surface:#ffffff;
+  --surface2:#fafaf7;
+  --border:#e8e5dd;
+  --border2:#d4cfc3;
+  --text:#1c1c1a;
+  --text2:#555550;
+  --text3:#93918c;
+  /* Brand */
+  --green:#2c7a3a;
+  --green2:#38a349;
+  --green-light:#e8f5ea;
+  --green-glow:rgba(44,122,58,0.12);
+  --orange:#e8622a;
+  --orange2:#f0854d;
+  --orange-light:#fef0ea;
+  --orange-glow:rgba(232,98,42,0.12);
+  /* Semantic */
+  --red:#d94040;
+  --amber:#c47a1a;
+  --blue:#2e4a7c;
+  --sky:#2e7dd4;
+  --purple:#6b4fbb;
+  --radius:12px;
+  --radius-sm:8px;
+  --sh:0 1px 4px rgba(0,0,0,.06);
+  --sh2:0 4px 20px rgba(0,0,0,.09);
 }
-*{box-sizing:border-box;margin:0;padding:0}
-body{font-family:'Segoe UI',system-ui,sans-serif;background:var(--bg);color:var(--text);font-size:14px}
-.shell{display:flex;min-height:100vh}
 
-/* sidebar */
-.sidebar{width:236px;background:var(--surface);border-right:1px solid var(--border);
-  padding:18px 14px;flex-shrink:0;display:flex;flex-direction:column;gap:16px;
-  position:sticky;top:0;height:100vh;overflow-y:auto}
-.logo{display:flex;align-items:center;gap:9px;padding-bottom:14px;border-bottom:1px solid var(--border)}
-.logo-img{width:44px;height:44px;object-fit:contain;flex-shrink:0}
-.logo-name{font-weight:700;font-size:12px;line-height:1.2;color:#2c5f2e}
-.logo-sub{font-size:10px;color:var(--text3)}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+html{scroll-behavior:smooth}
+body{
+  font-family:'Segoe UI',system-ui,-apple-system,sans-serif;
+  background:var(--bg);color:var(--text);font-size:14px;
+  min-height:100vh;overflow-x:hidden;
+}
 
-/* ── Source Tabs ── */
-.src-tabs{display:flex;gap:0;border:1px solid var(--border2);border-radius:8px;overflow:hidden}
-.src-tab{flex:1;padding:7px 4px;font-size:11px;font-weight:600;text-align:center;
-  cursor:pointer;border:none;background:var(--bg);color:var(--text2);transition:all .15s;line-height:1.2}
-.src-tab.active{background:var(--accent);color:#fff}
+/* ═══ LAYOUT ═══ */
+.shell{display:flex;min-height:100vh;position:relative}
+
+/* ═══ SIDEBAR ═══ */
+.sidebar{
+  width:248px;background:var(--surface);border-right:1px solid var(--border);
+  padding:0;flex-shrink:0;display:flex;flex-direction:column;
+  position:sticky;top:0;height:100vh;overflow-y:auto;
+  transition:transform .3s cubic-bezier(.4,0,.2,1);
+  z-index:100;
+}
+.sidebar-inner{padding:16px 14px;display:flex;flex-direction:column;gap:14px;flex:1}
+
+/* Mobile sidebar overlay */
+.sidebar-overlay{display:none;position:fixed;inset:0;background:rgba(0,0,0,.4);z-index:99;backdrop-filter:blur(2px)}
+.sidebar-overlay.show{display:block}
+
+/* ═══ LOGO ═══ */
+.logo{display:flex;align-items:center;gap:10px;padding:16px 14px 12px;border-bottom:1px solid var(--border)}
+.logo-img{width:40px;height:40px;object-fit:contain;flex-shrink:0;border-radius:8px}
+.logo-name{font-weight:800;font-size:12px;line-height:1.2;color:var(--green);letter-spacing:.01em}
+.logo-sub{font-size:9px;color:var(--text3);letter-spacing:.04em;text-transform:uppercase;margin-top:1px}
+.logo-fallback{display:none;width:40px;height:40px;background:linear-gradient(135deg,var(--green),var(--green2));
+  border-radius:8px;align-items:center;justify-content:center;color:#fff;font-weight:800;font-size:14px;flex-shrink:0}
+
+/* ═══ SOURCE TABS ═══ */
+.src-tabs{display:flex;border:1.5px solid var(--border2);border-radius:var(--radius-sm);overflow:hidden;background:var(--surface2)}
+.src-tab{
+  flex:1;padding:8px 4px;font-size:11px;font-weight:700;text-align:center;
+  cursor:pointer;border:none;background:transparent;color:var(--text3);
+  transition:all .2s;line-height:1.3;letter-spacing:.01em;
+}
 .src-tab:first-child{border-right:1px solid var(--border2)}
+.src-tab.active{background:var(--green);color:#fff;box-shadow:inset 0 1px 3px rgba(0,0,0,.1)}
 
-/* upload zone */
-.upload-zone{border:2px dashed var(--border2);border-radius:var(--radius);padding:14px 10px;
-  text-align:center;cursor:pointer;transition:all .2s;background:var(--bg)}
-.upload-zone:hover,.upload-zone.drag{border-color:var(--accent);background:#f0f5f0}
-.upload-zone.loading{border-color:var(--amber);background:#fdf6e8}
-.upload-zone.done{border-color:var(--green);background:#f0faf5}
-.uz-icon{font-size:18px;margin-bottom:4px}
-.uz-text{font-size:11px;color:var(--text2);line-height:1.4}
-.uz-hint{font-size:10px;color:var(--text3);margin-top:2px}
+/* ═══ UPLOAD ZONE ═══ */
+.upload-zone{
+  border:2px dashed var(--border2);border-radius:var(--radius);padding:16px 10px;
+  text-align:center;cursor:pointer;transition:all .25s;background:var(--surface2);
+  position:relative;overflow:hidden;
+}
+.upload-zone::before{
+  content:'';position:absolute;inset:0;background:linear-gradient(135deg,transparent 40%,rgba(44,122,58,.03));
+  opacity:0;transition:opacity .3s;
+}
+.upload-zone:hover::before,.upload-zone.drag::before{opacity:1}
+.upload-zone:hover,.upload-zone.drag{border-color:var(--green);background:#f2faf3;transform:scale(1.01)}
+.upload-zone.loading{border-color:var(--amber);background:#fffaed;animation:borderPulse 1s ease infinite}
+.upload-zone.done{border-color:var(--green2);background:var(--green-light)}
+.uz-icon{font-size:22px;margin-bottom:5px;display:block}
+.uz-text{font-size:11px;color:var(--text2);line-height:1.5}
+.uz-hint{font-size:10px;color:var(--text3);margin-top:3px}
 #fileInput{display:none}
+@keyframes borderPulse{0%,100%{border-color:var(--amber)}50%{border-color:var(--orange)}}
 
-/* sheet connect */
-.sheet-panel{display:flex;flex-direction:column;gap:8px}
-.sheet-input{width:100%;padding:8px 10px;border:1px solid var(--border2);border-radius:8px;
-  font-size:11px;outline:none;background:var(--bg);color:var(--text);resize:none}
-.sheet-input:focus{border-color:var(--accent)}
-.sheet-btn{width:100%;padding:8px;background:var(--accent);color:#fff;border:none;
-  border-radius:8px;font-size:12px;font-weight:600;cursor:pointer;transition:opacity .15s}
-.sheet-btn:hover{opacity:.87}
-.sheet-btn:disabled{opacity:.5;cursor:not-allowed}
-.sheet-hint{font-size:10px;color:var(--text3);line-height:1.4}
-.sheet-hint a{color:var(--sky);text-decoration:none}
+/* ═══ SHEET PANEL ═══ */
+.sheet-panel{display:flex;flex-direction:column;gap:10px}
+.sheet-connect-card{
+  background:linear-gradient(135deg,var(--green-light),#fff);
+  border:1.5px solid #b8dfc0;border-radius:var(--radius);padding:14px;text-align:center;
+}
+.sheet-connect-icon{font-size:28px;margin-bottom:6px}
+.sheet-connect-title{font-size:12px;font-weight:700;color:var(--green);margin-bottom:4px}
+.sheet-connect-sub{font-size:10px;color:var(--text3);line-height:1.5}
+.sheet-btn{
+  width:100%;padding:10px;
+  background:linear-gradient(135deg,var(--green),var(--green2));
+  color:#fff;border:none;border-radius:var(--radius-sm);
+  font-size:12px;font-weight:700;cursor:pointer;
+  transition:all .2s;letter-spacing:.02em;
+  box-shadow:0 2px 8px var(--green-glow);
+}
+.sheet-btn:hover{transform:translateY(-1px);box-shadow:0 4px 16px var(--green-glow)}
+.sheet-btn:active{transform:translateY(0)}
+.sheet-btn:disabled{opacity:.5;cursor:not-allowed;transform:none}
 
-/* live badge */
-.live-row{display:flex;align-items:center;justify-content:space-between;
-  background:#f0faf5;border:1px solid #bbead8;border-radius:7px;padding:7px 10px}
-.live-badge{display:flex;align-items:center;gap:5px;font-size:11px;font-weight:600;color:var(--green)}
-.live-dot{width:7px;height:7px;border-radius:50%;background:var(--green);animation:pulse 1.5s infinite}
-@keyframes pulse{0%,100%{opacity:1;transform:scale(1)}50%{opacity:.4;transform:scale(1.4)}}
-.live-meta{font-size:10px;color:var(--text3)}
-.refresh-btn{padding:4px 8px;font-size:10px;border:1px solid var(--border2);border-radius:5px;
-  background:var(--surface);color:var(--text2);cursor:pointer;transition:all .15s}
-.refresh-btn:hover{border-color:var(--green);color:var(--green)}
-.refresh-countdown{font-size:10px;color:var(--text3);margin-top:2px;text-align:center}
+/* ═══ LIVE BAR ═══ */
+.live-row{
+  display:flex;align-items:center;justify-content:space-between;
+  background:var(--green-light);border:1.5px solid #b8dfc0;border-radius:var(--radius-sm);padding:8px 10px;
+}
+.live-badge{display:flex;align-items:center;gap:5px;font-size:11px;font-weight:700;color:var(--green)}
+.live-dot{width:7px;height:7px;border-radius:50%;background:var(--green2);animation:livePulse 1.5s infinite}
+@keyframes livePulse{0%,100%{opacity:1;transform:scale(1)}50%{opacity:.4;transform:scale(1.5)}}
+.live-meta{font-size:9px;color:var(--text3);margin-top:2px}
+.refresh-btn{
+  padding:5px 9px;font-size:10px;font-weight:600;
+  border:1.5px solid #b8dfc0;border-radius:6px;
+  background:white;color:var(--green);cursor:pointer;transition:all .15s;
+}
+.refresh-btn:hover{background:var(--green);color:#fff;border-color:var(--green)}
+.refresh-countdown{font-size:9px;color:var(--text3);margin-top:3px;text-align:center}
 
-#srcStatus{font-size:10px;color:var(--text3);margin-top:4px;text-align:center;line-height:1.4}
+#srcStatus{font-size:10px;color:var(--text3);text-align:center;line-height:1.4;min-height:14px}
 
-/* slicers */
-.sl-label{font-size:10px;font-weight:700;color:var(--text3);text-transform:uppercase;letter-spacing:.06em;margin-bottom:4px}
-.tag-list{display:flex;flex-wrap:wrap;gap:3px;max-height:85px;overflow-y:auto;padding:2px}
-.tag{font-size:10px;padding:3px 7px;border-radius:20px;border:1px solid var(--border2);
-  cursor:pointer;transition:all .15s;color:var(--text2);background:var(--surface);white-space:nowrap}
-.tag:hover{border-color:var(--accent);color:var(--accent)}
-.tag.active{background:var(--accent);border-color:var(--accent);color:#fff}
-.btn-apply{width:100%;padding:8px;background:var(--accent);color:#fff;border:none;border-radius:8px;font-size:12px;font-weight:600;cursor:pointer}
-.btn-apply:hover{opacity:.87}
-.btn-reset{width:100%;padding:6px;background:transparent;color:var(--text2);border:1px solid var(--border2);border-radius:8px;font-size:11px;cursor:pointer;margin-top:4px}
-.btn-export{width:100%;padding:6px;background:#2e4a7c;color:#fff;border:none;border-radius:8px;font-size:11px;cursor:pointer;margin-top:4px}
-.btn-export:hover{opacity:.87}
+/* ═══ DATE FILTER ═══ */
+.date-filter-wrap{display:flex;flex-direction:column;gap:5px}
+.date-filter-row{display:flex;gap:6px;align-items:center}
+.date-filter-label{font-size:10px;color:var(--text3);width:26px;flex-shrink:0}
+.date-input{
+  flex:1;padding:5px 7px;font-size:10px;
+  border:1.5px solid var(--border2);border-radius:6px;
+  background:var(--surface2);color:var(--text);outline:none;
+  cursor:pointer;transition:border-color .15s;
+}
+.date-input:focus{border-color:var(--green)}
+.date-apply-btn{
+  width:100%;padding:7px;font-size:11px;font-weight:600;
+  background:var(--green);color:#fff;border:none;border-radius:6px;cursor:pointer;
+  transition:opacity .15s;
+}
+.date-apply-btn:hover{opacity:.85}
 
-/* main */
+/* ═══ SLICERS ═══ */
+.sl-label{font-size:9px;font-weight:700;color:var(--text3);text-transform:uppercase;letter-spacing:.07em;margin-bottom:4px}
+.tag-list{display:flex;flex-wrap:wrap;gap:3px;max-height:72px;overflow-y:auto;padding:2px}
+.tag{
+  font-size:10px;padding:3px 8px;border-radius:20px;
+  border:1.5px solid var(--border2);cursor:pointer;
+  transition:all .15s;color:var(--text2);background:var(--surface);white-space:nowrap;
+}
+.tag:hover{border-color:var(--green);color:var(--green)}
+.tag.active{background:var(--green);border-color:var(--green);color:#fff}
+.btn-apply{
+  width:100%;padding:8px;
+  background:linear-gradient(135deg,var(--green),var(--green2));
+  color:#fff;border:none;border-radius:var(--radius-sm);font-size:11px;font-weight:700;cursor:pointer;
+  box-shadow:0 2px 6px var(--green-glow);transition:all .2s;
+}
+.btn-apply:hover{transform:translateY(-1px);box-shadow:0 4px 12px var(--green-glow)}
+.btn-row{display:flex;gap:6px}
+.btn-reset{flex:1;padding:7px;background:transparent;color:var(--text2);border:1.5px solid var(--border2);border-radius:var(--radius-sm);font-size:11px;cursor:pointer;transition:all .15s}
+.btn-reset:hover{border-color:var(--orange);color:var(--orange)}
+.btn-export{flex:1;padding:7px;background:var(--orange-light);color:var(--orange);border:1.5px solid #f4bba0;border-radius:var(--radius-sm);font-size:11px;font-weight:600;cursor:pointer;transition:all .15s}
+.btn-export:hover{background:var(--orange);color:#fff;border-color:var(--orange)}
+
+/* ═══ MAIN ═══ */
 .main{flex:1;padding:20px 22px;overflow-x:hidden;min-width:0}
-.topbar{display:flex;align-items:center;justify-content:space-between;margin-bottom:18px;flex-wrap:wrap;gap:8px}
-.topbar-title{font-size:17px;font-weight:700;color:var(--text)}
-.topbar-meta{font-size:11px;color:var(--text3)}
+
+/* ═══ MOBILE HEADER ═══ */
+.mobile-header{
+  display:none;position:sticky;top:0;z-index:98;
+  background:var(--surface);border-bottom:1px solid var(--border);
+  padding:12px 16px;align-items:center;justify-content:space-between;
+  box-shadow:var(--sh);
+}
+.menu-btn{
+  background:none;border:1.5px solid var(--border2);border-radius:8px;
+  padding:7px 10px;cursor:pointer;font-size:16px;color:var(--text2);
+  transition:all .15s;
+}
+.menu-btn:hover{border-color:var(--green);color:var(--green)}
+.mobile-logo{font-size:12px;font-weight:800;color:var(--green)}
+.mobile-badge{display:flex;align-items:center;gap:5px;font-size:10px;color:var(--text3);
+  background:var(--surface2);border:1px solid var(--border);border-radius:6px;padding:4px 8px}
+
+/* ═══ TOPBAR ═══ */
+.topbar{display:flex;align-items:flex-start;justify-content:space-between;margin-bottom:18px;flex-wrap:wrap;gap:10px}
+.topbar-title{
+  font-size:18px;font-weight:800;color:var(--text);
+  background:linear-gradient(135deg,var(--green),var(--green2));
+  -webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;
+  letter-spacing:-.01em;
+}
+.topbar-meta{font-size:11px;color:var(--text3);margin-top:2px}
 .topbar-right{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
-.data-badge{display:flex;align-items:center;gap:6px;font-size:11px;color:var(--text2);
-  background:var(--surface);border:1px solid var(--border);border-radius:7px;padding:5px 10px}
-.dot-static{width:6px;height:6px;border-radius:50%;background:var(--sky)}
-.dot-live-sm{width:6px;height:6px;border-radius:50%;background:var(--green);animation:pulse 1.5s infinite}
-.live-tag{display:flex;align-items:center;gap:5px;font-size:11px;font-weight:600;
-  color:var(--green);background:#f0faf5;border:1px solid #bbead8;border-radius:7px;padding:5px 10px}
+.data-badge{
+  display:flex;align-items:center;gap:6px;font-size:11px;font-weight:600;color:var(--text2);
+  background:var(--surface);border:1.5px solid var(--border);border-radius:8px;padding:6px 12px;
+  box-shadow:var(--sh);
+}
+.dot-static{width:7px;height:7px;border-radius:50%;background:var(--sky)}
+.dot-live-sm{width:7px;height:7px;border-radius:50%;background:var(--green2);animation:livePulse 1.5s infinite}
+.live-tag{
+  display:flex;align-items:center;gap:5px;font-size:11px;font-weight:700;
+  color:var(--green);background:var(--green-light);border:1.5px solid #b8dfc0;border-radius:8px;padding:6px 12px;
+}
 
-/* empty state */
-#uploadState{display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:70vh;text-align:center;gap:8px}
-.big-icon{font-size:42px}
-.big-title{font-size:16px;font-weight:600;color:var(--text)}
-.big-sub{font-size:12px;color:var(--text3);max-width:360px;line-height:1.5}
+/* ═══ EMPTY STATE ═══ */
+#uploadState{
+  display:flex;flex-direction:column;align-items:center;justify-content:center;
+  min-height:70vh;text-align:center;gap:12px;
+  animation:fadeInUp .6s ease both;
+}
+.big-icon{font-size:52px;filter:drop-shadow(0 4px 12px rgba(44,122,58,.2));animation:float 3s ease-in-out infinite}
+@keyframes float{0%,100%{transform:translateY(0)}50%{transform:translateY(-8px)}}
+.big-title{font-size:18px;font-weight:800;color:var(--text)}
+.big-sub{font-size:13px;color:var(--text3);max-width:380px;line-height:1.7}
 
-/* kpis */
-@keyframes kpiIn{from{opacity:0;transform:translateY(14px) scale(.96)}to{opacity:1;transform:translateY(0) scale(1)}}
-@keyframes breathe{0%,100%{box-shadow:0 1px 3px rgba(0,0,0,.07)}50%{box-shadow:0 0 0 4px rgba(44,95,46,.08),0 2px 8px rgba(0,0,0,.1)}}
-@keyframes glowRed{0%,100%{box-shadow:0 1px 3px rgba(0,0,0,.07)}50%{box-shadow:0 0 0 4px rgba(217,64,64,.1),0 2px 8px rgba(217,64,64,.15)}}
-@keyframes glowGreen{0%,100%{box-shadow:0 1px 3px rgba(0,0,0,.07)}50%{box-shadow:0 0 0 4px rgba(29,158,117,.1),0 2px 8px rgba(29,158,117,.15)}}
-@keyframes glowAmber{0%,100%{box-shadow:0 1px 3px rgba(0,0,0,.07)}50%{box-shadow:0 0 0 4px rgba(184,106,16,.1),0 2px 8px rgba(184,106,16,.15)}}
+/* ═══ KPI GRID ═══ */
+@keyframes kpiIn{from{opacity:0;transform:translateY(16px) scale(.95)}to{opacity:1;transform:translateY(0) scale(1)}}
+@keyframes glowGreen{0%,100%{box-shadow:var(--sh)}50%{box-shadow:0 0 0 4px rgba(44,122,58,.08),0 4px 16px rgba(0,0,0,.08)}}
+@keyframes glowOrange{0%,100%{box-shadow:var(--sh)}50%{box-shadow:0 0 0 4px rgba(232,98,42,.08),0 4px 16px rgba(0,0,0,.08)}}
+@keyframes glowRed{0%,100%{box-shadow:var(--sh)}50%{box-shadow:0 0 0 4px rgba(217,64,64,.08),0 4px 16px rgba(0,0,0,.08)}}
 
-.kpi-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin-bottom:16px}
-.kcard{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);
-  padding:14px;cursor:default;transition:transform .18s ease,box-shadow .18s ease;
-  animation:kpiIn .5s ease both,breathe 3s ease-in-out 1s infinite}
-.kcard:hover{transform:translateY(-3px) scale(1.02)!important;z-index:2}
-.kcard.red{border-left:3px solid var(--red);animation:kpiIn .5s ease both,glowRed 3s ease-in-out 1s infinite}
-.kcard.green{border-left:3px solid var(--green);animation:kpiIn .5s ease both,glowGreen 3s ease-in-out 1s infinite}
-.kcard.amber{border-left:3px solid var(--amber);animation:kpiIn .5s ease both,glowAmber 3s ease-in-out 1s infinite}
-.kcard.blue{border-left:3px solid var(--sky);animation:kpiIn .5s ease both,breathe 3s ease-in-out 1s infinite}
-.kcard.purple{border-left:3px solid var(--blue);animation:kpiIn .5s ease both,breathe 3s ease-in-out 1s infinite}
-.klabel{font-size:10px;color:var(--text3);font-weight:600;text-transform:uppercase;letter-spacing:.05em;margin-bottom:3px}
-.kval{font-size:24px;font-weight:700;color:var(--text);line-height:1}
-.ksub{font-size:10px;color:var(--text2);margin-top:3px}
-.kbadge{display:inline-block;font-size:9px;padding:2px 6px;border-radius:20px;margin-top:5px;font-weight:600}
+.kpi-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin-bottom:18px}
+.kcard{
+  background:var(--surface);border:1.5px solid var(--border);border-radius:var(--radius);
+  padding:14px 14px 12px;cursor:default;position:relative;overflow:hidden;
+  transition:transform .2s ease,box-shadow .2s ease;
+  animation:kpiIn .5s ease both,glowGreen 4s ease-in-out 1s infinite;
+}
+.kcard::before{
+  content:'';position:absolute;top:0;right:0;width:40px;height:40px;
+  border-radius:0 var(--radius) 0 100%;
+  opacity:.06;transition:opacity .3s;
+}
+.kcard:hover{transform:translateY(-3px) scale(1.02);z-index:2}
+.kcard.green{border-left:3px solid var(--green2);animation:kpiIn .5s ease both,glowGreen 4s ease-in-out 1s infinite}
+.kcard.green::before{background:var(--green2)}
+.kcard.orange{border-left:3px solid var(--orange);animation:kpiIn .5s ease both,glowOrange 4s ease-in-out 1s infinite}
+.kcard.orange::before{background:var(--orange)}
+.kcard.red{border-left:3px solid var(--red);animation:kpiIn .5s ease both,glowRed 4s ease-in-out 1s infinite}
+.kcard.red::before{background:var(--red)}
+.kcard.blue{border-left:3px solid var(--sky)}
+.kcard.blue::before{background:var(--sky)}
+.kcard.purple{border-left:3px solid var(--purple)}
+.kcard.purple::before{background:var(--purple)}
+.klabel{font-size:9px;color:var(--text3);font-weight:700;text-transform:uppercase;letter-spacing:.07em;margin-bottom:4px}
+.kval{font-size:23px;font-weight:800;color:var(--text);line-height:1;letter-spacing:-.01em}
+.ksub{font-size:10px;color:var(--text2);margin-top:4px}
+.kbadge{display:inline-block;font-size:9px;padding:2px 7px;border-radius:20px;margin-top:6px;font-weight:700;letter-spacing:.01em}
 .bg-red{background:#fef2f2;color:#991b1b}
-.bg-green{background:#f0fdf4;color:#166534}
-.bg-amber{background:#fffbeb;color:#92400e}
+.bg-green{background:var(--green-light);color:#1a5c24}
+.bg-orange{background:var(--orange-light);color:#9a3e12}
 .bg-blue{background:#eff6ff;color:#1e40af}
 
-/* sections & charts */
-.sec-hdr{font-size:10px;font-weight:700;color:var(--text3);text-transform:uppercase;
-  letter-spacing:.07em;margin:16px 0 8px;padding-bottom:5px;border-bottom:1px solid var(--border)}
+/* ═══ SECTIONS ═══ */
+.sec-hdr{
+  font-size:10px;font-weight:800;color:var(--text3);text-transform:uppercase;
+  letter-spacing:.09em;margin:18px 0 10px;padding-bottom:6px;
+  border-bottom:2px solid var(--border);display:flex;align-items:center;gap:6px;
+}
+.sec-hdr::before{content:'';width:3px;height:14px;background:linear-gradient(180deg,var(--green),var(--orange));border-radius:2px}
 .row2{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:12px}
 .row3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:12px;margin-bottom:12px}
-@keyframes chartIn{from{opacity:0;transform:scale(.97)}to{opacity:1;transform:scale(1)}}
-.cbox{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);
-  padding:14px;box-shadow:var(--sh);transition:box-shadow .2s,transform .2s;animation:chartIn .6s ease both}
-.cbox:hover{box-shadow:0 4px 16px rgba(0,0,0,.1);transform:translateY(-2px)}
-.ctitle{font-size:11px;font-weight:600;color:var(--text);margin-bottom:10px}
+
+@keyframes chartIn{from{opacity:0;transform:translateY(10px) scale(.98)}to{opacity:1;transform:none}}
+.cbox{
+  background:var(--surface);border:1.5px solid var(--border);border-radius:var(--radius);
+  padding:14px;box-shadow:var(--sh);
+  transition:box-shadow .25s,transform .25s;
+  animation:chartIn .6s ease both;
+}
+.cbox:hover{box-shadow:var(--sh2);transform:translateY(-2px)}
+.ctitle-row{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px}
+.ctitle{font-size:11px;font-weight:700;color:var(--text)}
 .cwrap{position:relative;width:100%}
 
-/* AI */
-.ai-box{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:16px;margin-bottom:14px;box-shadow:var(--sh)}
-.ai-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:8px}
-.ai-title{font-size:12px;font-weight:600;color:var(--text)}
-.ai-btn{padding:7px 14px;background:var(--blue);color:#fff;border:none;border-radius:7px;font-size:11px;font-weight:600;cursor:pointer;display:flex;align-items:center;gap:5px;transition:opacity .15s,transform .1s}
-.ai-btn:hover{opacity:.87;transform:scale(1.02)}
-.ai-btn:disabled{opacity:.5;cursor:not-allowed}
-.ai-examples{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px}
-.ai-ex{font-size:10px;padding:4px 9px;border:1px solid var(--border2);border-radius:20px;cursor:pointer;color:var(--text2);background:var(--bg);transition:all .15s;white-space:nowrap}
-.ai-ex:hover{border-color:var(--blue);color:var(--blue);background:#eff6ff}
-.ai-row{display:flex;gap:8px;margin-bottom:8px}
-.ai-input{flex:1;padding:7px 10px;border:1px solid var(--border2);border-radius:7px;font-size:11px;outline:none;background:var(--bg);color:var(--text)}
-.ai-input:focus{border-color:var(--blue)}
-@keyframes fadeInUp{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:translateY(0)}}
-.ai-content{font-size:12px;color:var(--text2);line-height:1.8;white-space:pre-wrap;max-height:260px;overflow-y:auto;animation:fadeInUp .4s ease}
-.ai-placeholder{color:var(--text3);font-size:11px;font-style:italic}
+/* Daily chart zoom controls */
+.zoom-controls{display:flex;gap:4px}
+.zoom-btn{
+  padding:3px 8px;font-size:11px;font-weight:700;
+  background:var(--surface2);border:1.5px solid var(--border2);border-radius:5px;
+  cursor:pointer;color:var(--text2);transition:all .15s;line-height:1;
+}
+.zoom-btn:hover{background:var(--green);color:#fff;border-color:var(--green)}
 
-/* agent table */
+/* ═══ AI CHATBOT ═══ */
+.ai-box{background:var(--surface);border:1.5px solid var(--border);border-radius:var(--radius);margin-bottom:16px;box-shadow:var(--sh);overflow:hidden}
+.ai-header{
+  display:flex;align-items:center;justify-content:space-between;
+  padding:12px 16px;background:linear-gradient(135deg,#f8faf8,var(--surface));
+  border-bottom:1px solid var(--border);
+}
+.ai-title{font-size:12px;font-weight:700;color:var(--text);display:flex;align-items:center;gap:6px}
+.ai-badge{font-size:9px;background:var(--green-light);color:var(--green);padding:2px 7px;border-radius:20px;font-weight:700;letter-spacing:.03em}
+.ai-body{padding:12px 16px 14px}
+.ai-examples{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px}
+.ai-ex{
+  font-size:10px;padding:5px 10px;border:1.5px solid var(--border2);border-radius:20px;
+  cursor:pointer;color:var(--text2);background:var(--surface2);transition:all .15s;white-space:nowrap;
+}
+.ai-ex:hover{border-color:var(--green);color:var(--green);background:var(--green-light)}
+
+/* Chat messages */
+.chat-messages{
+  max-height:280px;overflow-y:auto;display:flex;flex-direction:column;gap:8px;
+  margin-bottom:10px;scroll-behavior:smooth;
+}
+.chat-messages:empty::after{
+  content:'Ask me anything about your CRM data...';
+  color:var(--text3);font-size:11px;font-style:italic;text-align:center;padding:20px;display:block;
+}
+.msg{display:flex;gap:8px;animation:msgIn .3s ease both}
+@keyframes msgIn{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+.msg.user{flex-direction:row-reverse}
+.msg-avatar{
+  width:26px;height:26px;border-radius:50%;flex-shrink:0;
+  display:flex;align-items:center;justify-content:center;font-size:12px;
+}
+.msg.user .msg-avatar{background:linear-gradient(135deg,var(--green),var(--green2));color:#fff;font-size:10px;font-weight:700}
+.msg.ai .msg-avatar{background:linear-gradient(135deg,var(--orange-light),#fff);border:1.5px solid #f4bba0;font-size:13px}
+.msg-bubble{
+  max-width:85%;padding:9px 12px;border-radius:12px;font-size:12px;line-height:1.7;color:var(--text2);
+}
+.msg.user .msg-bubble{background:linear-gradient(135deg,var(--green),var(--green2));color:#fff;border-radius:12px 2px 12px 12px}
+.msg.ai .msg-bubble{background:var(--surface2);border:1.5px solid var(--border);border-radius:2px 12px 12px 12px}
+.msg-typing{display:flex;gap:3px;padding:4px 0}
+.typing-dot{width:6px;height:6px;border-radius:50%;background:var(--text3);animation:typingBounce 1.2s infinite}
+.typing-dot:nth-child(2){animation-delay:.15s}
+.typing-dot:nth-child(3){animation-delay:.3s}
+@keyframes typingBounce{0%,60%,100%{transform:translateY(0)}30%{transform:translateY(-5px)}}
+
+.ai-input-row{display:flex;gap:8px}
+.ai-input{
+  flex:1;padding:9px 12px;border:1.5px solid var(--border2);border-radius:var(--radius-sm);
+  font-size:12px;outline:none;background:var(--surface2);color:var(--text);
+  transition:border-color .15s;
+}
+.ai-input:focus{border-color:var(--green)}
+.ai-send-btn{
+  padding:9px 16px;background:linear-gradient(135deg,var(--green),var(--green2));
+  color:#fff;border:none;border-radius:var(--radius-sm);font-size:12px;font-weight:700;
+  cursor:pointer;transition:all .2s;white-space:nowrap;
+  box-shadow:0 2px 8px var(--green-glow);
+}
+.ai-send-btn:hover{transform:translateY(-1px);box-shadow:0 4px 14px var(--green-glow)}
+.ai-send-btn:disabled{opacity:.5;cursor:not-allowed;transform:none}
+.ai-clear-btn{font-size:10px;color:var(--text3);background:none;border:none;cursor:pointer;padding:0;margin-top:4px;transition:color .15s}
+.ai-clear-btn:hover{color:var(--orange)}
+
+/* ═══ AGENT TABLE ═══ */
 .agt-table{width:100%;border-collapse:collapse;font-size:11px}
-.agt-table th{text-align:left;padding:6px 8px;font-size:10px;font-weight:700;color:var(--text3);text-transform:uppercase;letter-spacing:.04em;border-bottom:1px solid var(--border)}
-.agt-table td{padding:6px 8px;border-bottom:1px solid var(--border);color:var(--text2)}
+.agt-table th{text-align:left;padding:7px 10px;font-size:9px;font-weight:700;color:var(--text3);text-transform:uppercase;letter-spacing:.05em;border-bottom:2px solid var(--border);background:var(--surface2)}
+.agt-table td{padding:7px 10px;border-bottom:1px solid var(--border);color:var(--text2);transition:background .15s}
 .agt-table tr:last-child td{border-bottom:none}
-.agt-table tr:hover td{background:var(--bg)}
-.pill{display:inline-block;padding:2px 6px;border-radius:20px;font-size:10px;font-weight:600}
-.pill-g{background:#f0fdf4;color:#166534}.pill-a{background:#fffbeb;color:#92400e}.pill-r{background:#fef2f2;color:#991b1b}
+.agt-table tr:hover td{background:var(--green-light)}
+.pill{display:inline-block;padding:2px 7px;border-radius:20px;font-size:10px;font-weight:700}
+.pill-g{background:var(--green-light);color:#1a5c24}
+.pill-a{background:#fffbeb;color:#78470f}
+.pill-r{background:#fef2f2;color:#991b1b}
 
-/* quick insights */
-.qi-box{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:16px;margin-top:12px;box-shadow:var(--sh)}
-.qi-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px}
-.qi-title{font-size:12px;font-weight:600;color:var(--text)}
-.qi-btn{padding:5px 12px;border:1px solid var(--border2);border-radius:7px;background:var(--bg);color:var(--text2);font-size:11px;cursor:pointer;transition:all .15s}
-.qi-btn:hover{border-color:var(--accent);color:var(--accent)}
-.qi-list{list-style:none;display:flex;flex-direction:column;gap:6px}
-.qi-item{display:flex;align-items:flex-start;gap:8px;font-size:12px;color:var(--text2);padding:6px 8px;border-radius:6px;background:var(--bg);line-height:1.4;animation:fadeInUp .35s ease both}
-.qi-dot{width:7px;height:7px;border-radius:50%;flex-shrink:0;margin-top:4px}
-.dot-r{background:var(--red)}.dot-g{background:var(--green)}.dot-a{background:var(--amber)}.dot-b{background:var(--sky)}
-
-/* funnel */
-.funnel-wrap{display:flex;flex-direction:column;gap:5px}
+/* ═══ FUNNEL ═══ */
+.funnel-wrap{display:flex;flex-direction:column;gap:6px}
 .funnel-row{display:flex;align-items:center;gap:8px}
-.funnel-label{font-size:10px;color:var(--text2);width:78px;flex-shrink:0}
-.funnel-bar-bg{flex:1;background:var(--bg);border-radius:3px;height:18px;overflow:hidden}
-.funnel-bar{height:100%;border-radius:3px;display:flex;align-items:center;justify-content:flex-end;padding-right:5px;transition:width .8s ease}
-.funnel-val{font-size:10px;font-weight:600;color:#fff}
-.funnel-pct{font-size:10px;color:var(--text3);width:36px;text-align:right;flex-shrink:0}
+.funnel-label{font-size:10px;color:var(--text2);width:80px;flex-shrink:0;font-weight:600}
+.funnel-bar-bg{flex:1;background:var(--bg);border-radius:4px;height:20px;overflow:hidden}
+.funnel-bar{height:100%;border-radius:4px;display:flex;align-items:center;justify-content:flex-end;padding-right:7px;transition:width 1s cubic-bezier(.4,0,.2,1)}
+.funnel-val{font-size:10px;font-weight:700;color:#fff;text-shadow:0 1px 2px rgba(0,0,0,.2)}
+.funnel-pct{font-size:10px;color:var(--text3);width:36px;text-align:right;flex-shrink:0;font-weight:600}
 
+/* ═══ QUICK INSIGHTS ═══ */
+.qi-box{background:var(--surface);border:1.5px solid var(--border);border-radius:var(--radius);padding:16px;margin-top:12px;box-shadow:var(--sh)}
+.qi-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px}
+.qi-title{font-size:12px;font-weight:700;color:var(--text)}
+.qi-btn{padding:5px 12px;border:1.5px solid var(--border2);border-radius:20px;background:var(--surface2);color:var(--text2);font-size:10px;font-weight:600;cursor:pointer;transition:all .15s}
+.qi-btn:hover{border-color:var(--green);color:var(--green)}
+.qi-list{list-style:none;display:flex;flex-direction:column;gap:6px}
+.qi-item{display:flex;align-items:flex-start;gap:8px;font-size:11px;color:var(--text2);padding:8px 10px;border-radius:8px;background:var(--surface2);line-height:1.5;border:1px solid var(--border)}
+@keyframes fadeInUp{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+.qi-item{animation:fadeInUp .35s ease both}
+.qi-dot{width:7px;height:7px;border-radius:50%;flex-shrink:0;margin-top:4px}
+.dot-r{background:var(--red)}.dot-g{background:var(--green2)}.dot-a{background:var(--amber)}.dot-b{background:var(--sky)}
+
+/* ═══ SPINNER ═══ */
 .spinner{display:inline-block;width:12px;height:12px;border:2px solid rgba(255,255,255,.3);border-top-color:#fff;border-radius:50%;animation:spin .7s linear infinite}
 @keyframes spin{to{transform:rotate(360deg)}}
 .hidden{display:none!important}
-@media(max-width:1100px){.kpi-grid{grid-template-columns:repeat(2,1fr)}.row3{grid-template-columns:1fr 1fr}}
-@media(max-width:700px){.sidebar{display:none}.row2,.row3{grid-template-columns:1fr}}
+
+/* ═══ MOBILE RESPONSIVE ═══ */
+@media(max-width:1200px){
+  .kpi-grid{grid-template-columns:repeat(2,1fr)}
+  .row3{grid-template-columns:1fr 1fr}
+}
+@media(max-width:768px){
+  /* Mobile: sidebar slides in as drawer */
+  .sidebar{
+    position:fixed;left:0;top:0;bottom:0;height:100vh;
+    transform:translateX(-100%);
+    box-shadow:var(--sh2);
+  }
+  .sidebar.open{transform:translateX(0)}
+  .mobile-header{display:flex}
+  .main{padding:12px 14px}
+  .kpi-grid{grid-template-columns:repeat(2,1fr);gap:8px}
+  .row2,.row3{grid-template-columns:1fr;gap:8px}
+  .kval{font-size:20px}
+  .topbar-title{font-size:15px}
+  .ai-box{margin-bottom:12px}
+  .chat-messages{max-height:200px}
+  .msg-bubble{max-width:92%}
+  .topbar{margin-bottom:12px}
+}
+@media(max-width:480px){
+  .kpi-grid{grid-template-columns:1fr 1fr}
+  .kval{font-size:18px}
+  .main{padding:10px 12px}
+}
 </style>
 </head>
 <body>
+
+<!-- Mobile header -->
+<div class="mobile-header" id="mobileHeader">
+  <button class="menu-btn" onclick="toggleSidebar()">☰</button>
+  <div class="mobile-logo">🌿 Jeevanya MIS</div>
+  <div class="mobile-badge"><span id="mobileDataDot" class="dot-static"></span><span id="mobileInfo">–</span></div>
+</div>
+
+<!-- Sidebar overlay -->
+<div class="sidebar-overlay" id="sidebarOverlay" onclick="toggleSidebar()"></div>
+
 <div class="shell">
 
 <!-- ════ SIDEBAR ════ -->
-<aside class="sidebar">
+<aside class="sidebar" id="sidebar">
   <div class="logo">
-    <img class="logo-img" src="/static/logo.png" alt="Jeevanya Ayurveda"
+    <img class="logo-img" src="/static/logo.png" alt="Jeevanya"
       onerror="this.style.display='none';document.getElementById('logoFb').style.display='flex'">
-    <div id="logoFb" style="display:none;width:36px;height:36px;background:#2c5f2e;border-radius:8px;
-      align-items:center;justify-content:center;color:#fff;font-weight:700;font-size:13px;flex-shrink:0">JA</div>
-    <div><div class="logo-name">Jeevanya Ayurveda</div><div class="logo-sub">MIS Dashboard</div></div>
-  </div>
-
-  <!-- Source selector -->
-  <div>
-    <div class="sl-label" style="margin-bottom:6px">Data Source</div>
-    <div class="src-tabs">
-      <button class="src-tab active" id="tabCSV"   onclick="switchTab('csv')">📂 Upload CSV</button>
-      <button class="src-tab"        id="tabSheet" onclick="switchTab('sheet')">📡 Live Dashboard</button>
+    <div class="logo-fallback" id="logoFb">JA</div>
+    <div>
+      <div class="logo-name">Jeevanya Ayurveda</div>
+      <div class="logo-sub">MIS Dashboard</div>
     </div>
   </div>
 
-  <!-- CSV panel -->
-  <div id="csvPanel">
-    <div class="upload-zone" id="uploadZone">
-      <div class="uz-icon">📂</div>
-      <div class="uz-text">Drop CSV files here<br>or click to upload</div>
-      <div class="uz-hint">Multiple files · auto-mapped</div>
-      <input type="file" id="fileInput" accept=".csv" multiple>
-    </div>
-  </div>
+  <div class="sidebar-inner">
 
-  <!-- Live Dashboard panel — URL is managed entirely server-side -->
-  <div id="sheetPanel" class="hidden">
-    <div class="sheet-panel">
-      <div style="background:var(--bg);border:1px solid var(--border);border-radius:8px;padding:12px;text-align:center">
-        <div style="font-size:22px;margin-bottom:6px">📡</div>
-        <div style="font-size:12px;font-weight:600;color:var(--text);margin-bottom:4px">Live CRM Dashboard</div>
-        <div style="font-size:10px;color:var(--text3);line-height:1.5">Connects to the live data source.<br>Auto-refreshes every 60 seconds.</div>
+    <!-- Source tabs: Live first, then CSV -->
+    <div>
+      <div class="sl-label" style="margin-bottom:6px">Data Source</div>
+      <div class="src-tabs">
+        <button class="src-tab active" id="tabSheet" onclick="switchTab('sheet')">📡 Live Data</button>
+        <button class="src-tab" id="tabCSV" onclick="switchTab('csv')">📂 Upload CSV</button>
       </div>
-      <button class="sheet-btn" id="connectBtn" onclick="connectSheet()">⚡ Connect &amp; Load Live Data</button>
     </div>
-  </div>
 
-  <div id="srcStatus"></div>
+    <!-- Live Dashboard panel -->
+    <div id="sheetPanel">
+      <div class="sheet-panel">
+        <div class="sheet-connect-card">
+          <div class="sheet-connect-icon">📡</div>
+          <div class="sheet-connect-title">Live CRM Dashboard</div>
+          <div class="sheet-connect-sub">Connects to live data source.<br>Auto-refreshes every 30 min.</div>
+        </div>
+        <button class="sheet-btn" id="connectBtn" onclick="connectSheet()">⚡ Connect Live Data</button>
+      </div>
+    </div>
 
-  <!-- Live status bar (shown when sheet is connected) -->
-  <div id="liveBar" class="hidden">
-    <div class="live-row">
+    <!-- CSV panel -->
+    <div id="csvPanel" class="hidden">
+      <div class="upload-zone" id="uploadZone">
+        <span class="uz-icon">📂</span>
+        <div class="uz-text">Drop CSV files here<br>or tap to upload</div>
+        <div class="uz-hint">Multiple files · auto-mapped</div>
+        <input type="file" id="fileInput" accept=".csv" multiple>
+      </div>
+    </div>
+
+    <div id="srcStatus"></div>
+
+    <!-- Live status bar -->
+    <div id="liveBar" class="hidden">
+      <div class="live-row">
+        <div>
+          <div class="live-badge"><span class="live-dot"></span>Live Dashboard</div>
+          <div class="live-meta" id="lastFetchedText">Fetching...</div>
+        </div>
+        <button class="refresh-btn" onclick="manualRefresh()">⟳</button>
+      </div>
+      <div class="refresh-countdown" id="countdownText"></div>
+    </div>
+
+    <!-- Slicers (shown after data loads) -->
+    <div id="slicerPanel" class="hidden" style="display:flex;flex-direction:column;gap:10px">
+
+      <!-- Date range filter -->
       <div>
-        <div class="live-badge"><span class="live-dot"></span> Live Dashboard</div>
-        <div class="live-meta" id="lastFetchedText">Fetching...</div>
+        <div class="sl-label">📅 Date Range</div>
+        <div class="date-filter-wrap">
+          <div class="date-filter-row">
+            <span class="date-filter-label">From</span>
+            <input type="date" class="date-input" id="dateFrom">
+          </div>
+          <div class="date-filter-row">
+            <span class="date-filter-label">To</span>
+            <input type="date" class="date-input" id="dateTo">
+          </div>
+          <button class="date-apply-btn" onclick="applyDateFilter()">Apply Date</button>
+        </div>
       </div>
-      <button class="refresh-btn" onclick="manualRefresh()">⟳ Refresh</button>
-    </div>
-    <div class="refresh-countdown" id="countdownText"></div>
-  </div>
 
-  <!-- Slicers -->
-  <div id="slicerPanel" class="hidden" style="display:flex;flex-direction:column;gap:11px">
-    <div><div class="sl-label">📅 Date</div><div class="tag-list" id="dateTags"></div></div>
-    <div><div class="sl-label">🦠 Disease</div><div class="tag-list" id="diseaseTags"></div></div>
-    <div><div class="sl-label">📡 Source</div><div class="tag-list" id="sourceTags"></div></div>
-    <div><div class="sl-label">👤 Agent</div><div class="tag-list" id="agentTags"></div></div>
-    <button class="btn-apply" id="applyBtn">Apply Filters</button>
-    <button class="btn-reset"  id="resetBtn">Reset All</button>
-    <button class="btn-export" id="exportBtn">⬇ Export CSV</button>
-  </div>
+      <div><div class="sl-label">🦠 Disease</div><div class="tag-list" id="diseaseTags"></div></div>
+      <div><div class="sl-label">📡 Source</div><div class="tag-list" id="sourceTags"></div></div>
+      <div><div class="sl-label">👤 Agent</div><div class="tag-list" id="agentTags"></div></div>
+
+      <button class="btn-apply" id="applyBtn">Apply Filters</button>
+      <div class="btn-row">
+        <button class="btn-reset" id="resetBtn">Reset All</button>
+        <button class="btn-export" id="exportBtn">⬇ Export</button>
+      </div>
+    </div>
+
+  </div><!-- /sidebar-inner -->
 </aside>
 
 <!-- ════ MAIN ════ -->
 <main class="main">
 
+  <!-- Empty state -->
   <div id="uploadState">
-    <div class="big-icon">📊</div>
-    <div class="big-title">Choose a data source to begin</div>
+    <div class="big-icon">🌿</div>
+    <div class="big-title">Jeevanya Ayurveda MIS</div>
     <div class="big-sub">
-      <strong>📂 Upload CSV</strong> — Export from your CRM portal and upload manually.<br><br>
-      <strong>📡 Live Dashboard</strong> — One click to connect the live data source. Auto-refreshes every 60 seconds as new leads come in.
+      <strong>📡 Live Data</strong> — One-tap connect to the live CRM feed. Auto-refreshes every 30 minutes.<br><br>
+      <strong>📂 Upload CSV</strong> — Export from your portal and upload for instant analysis.
     </div>
   </div>
 
   <div id="dash" class="hidden">
 
+    <!-- Topbar -->
     <div class="topbar">
       <div>
         <div class="topbar-title">MIS Performance Dashboard</div>
         <div class="topbar-meta" id="topMeta"></div>
       </div>
       <div class="topbar-right">
-        <div id="liveTagTop" class="live-tag hidden"><span class="dot-live-sm"></span>Live · Auto-refresh</div>
+        <div id="liveTagTop" class="live-tag hidden"><span class="dot-live-sm"></span>Live · 30min refresh</div>
         <div class="data-badge">
           <span id="dataDot" class="dot-static"></span>
           <span id="dataInfo">0 leads</span>
@@ -291,54 +574,87 @@ body{font-family:'Segoe UI',system-ui,sans-serif;background:var(--bg);color:var(
       </div>
     </div>
 
+    <!-- KPIs -->
     <div class="kpi-grid" id="kpiGrid"></div>
 
-    <!-- AI -->
+    <!-- AI Chatbot -->
     <div class="ai-box">
       <div class="ai-header">
-        <div class="ai-title">🤖 AI Insights</div>
-        <button class="ai-btn" id="aiBtn" onclick="fetchInsights()"><span>Generate Insights</span></button>
+        <div class="ai-title">🤖 AI Analyst <span class="ai-badge">Context-Aware</span></div>
+        <button class="ai-clear-btn" onclick="clearChat()">Clear chat</button>
       </div>
-      <div class="ai-examples">
-        <span class="ai-ex" onclick="setQ('Who is the best performing agent and why?')">Best agent?</span>
-        <span class="ai-ex" onclick="setQ('Which disease has the highest conversion rate?')">Best disease?</span>
-        <span class="ai-ex" onclick="setQ('Which agents need immediate coaching based on conversion rate?')">Needs coaching?</span>
+      <div class="ai-body">
+        <div class="ai-examples">
+          <span class="ai-ex" onclick="sendMsg('Who is the best performing agent?')">Best agent?</span>
+          <span class="ai-ex" onclick="sendMsg('Which disease has the highest conversion rate?')">Best disease?</span>
+          <span class="ai-ex" onclick="sendMsg('Who needs coaching urgently?')">Needs coaching?</span>
+          <span class="ai-ex" onclick="sendMsg('What should I focus on today?')">Today's priority?</span>
+        </div>
+        <div class="chat-messages" id="chatMessages"></div>
+        <div class="ai-input-row">
+          <input class="ai-input" id="aiQ" placeholder="Ask anything about your data..." onkeydown="if(event.key==='Enter'&&!event.shiftKey){event.preventDefault();sendMsg()}">
+          <button class="ai-send-btn" id="aiBtn" onclick="sendMsg()">Send ↗</button>
+        </div>
       </div>
-      <div class="ai-row">
-        <input class="ai-input" id="aiQ" placeholder="Ask anything about your data...">
-      </div>
-      <div class="ai-content" id="aiContent"><span class="ai-placeholder">Click Generate Insights for AI-powered analysis.</span></div>
     </div>
 
-    <div class="sec-hdr">Disease & Daily Performance</div>
+    <!-- Disease & Daily -->
+    <div class="sec-hdr">Disease &amp; Daily Performance</div>
     <div class="row2">
-      <div class="cbox"><div class="ctitle">Total leads vs connected — by disease</div>
-        <div class="cwrap" style="height:230px"><canvas id="cDiseaseBar"></canvas></div></div>
-      <div class="cbox"><div class="ctitle" id="dailyChartTitle">Daily lead volume & connect trend</div>
-        <div class="cwrap" style="height:230px"><canvas id="cDaily"></canvas></div></div>
+      <div class="cbox">
+        <div class="ctitle-row">
+          <div class="ctitle">Leads vs Connected — by Disease</div>
+        </div>
+        <div class="cwrap" style="height:230px"><canvas id="cDiseaseBar"></canvas></div>
+      </div>
+      <div class="cbox">
+        <div class="ctitle-row">
+          <div class="ctitle" id="dailyChartTitle">Daily Lead Volume &amp; Connect Trend</div>
+          <div class="zoom-controls">
+            <button class="zoom-btn" onclick="zoomDaily(-1)" title="Zoom in">−</button>
+            <button class="zoom-btn" onclick="zoomDaily(1)" title="Zoom out">+</button>
+            <button class="zoom-btn" onclick="zoomDaily(0)" title="Reset">⊙</button>
+          </div>
+        </div>
+        <div class="cwrap" style="height:230px"><canvas id="cDaily"></canvas></div>
+      </div>
     </div>
 
-    <div class="sec-hdr">Conversion & Disposition Analysis</div>
+    <!-- Conversion & Disposition -->
+    <div class="sec-hdr">Conversion &amp; Disposition Analysis</div>
     <div class="row3">
-      <div class="cbox"><div class="ctitle">Conversion rate % — by disease</div>
-        <div class="cwrap" style="height:200px"><canvas id="cConvBar"></canvas></div></div>
-      <div class="cbox"><div class="ctitle">Disposition breakdown</div>
-        <div class="cwrap" style="height:200px"><canvas id="cDispPie"></canvas></div></div>
-      <div class="cbox"><div class="ctitle">Conversion funnel</div>
-        <div class="funnel-wrap" id="funnelWrap" style="padding-top:6px"></div></div>
+      <div class="cbox">
+        <div class="ctitle-row"><div class="ctitle">Conversion % — by Disease</div></div>
+        <div class="cwrap" style="height:200px"><canvas id="cConvBar"></canvas></div>
+      </div>
+      <div class="cbox">
+        <div class="ctitle-row"><div class="ctitle">Disposition Breakdown</div></div>
+        <div class="cwrap" style="height:200px"><canvas id="cDispPie"></canvas></div>
+      </div>
+      <div class="cbox">
+        <div class="ctitle-row"><div class="ctitle">Conversion Funnel</div></div>
+        <div class="funnel-wrap" id="funnelWrap" style="padding-top:8px"></div>
+      </div>
     </div>
 
-    <div class="sec-hdr">Connect Rate & Source Intelligence</div>
+    <!-- Connect & Source -->
+    <div class="sec-hdr">Connect Rate &amp; Source Intelligence</div>
     <div class="row2">
-      <div class="cbox"><div class="ctitle">Connect % — by disease</div>
-        <div class="cwrap" style="height:210px"><canvas id="cConnBar"></canvas></div></div>
-      <div class="cbox"><div class="ctitle">Source comparison</div>
-        <div class="cwrap" style="height:210px"><canvas id="cSource"></canvas></div></div>
+      <div class="cbox">
+        <div class="ctitle-row"><div class="ctitle">Connect % — by Disease</div></div>
+        <div class="cwrap" style="height:210px"><canvas id="cConnBar"></canvas></div>
+      </div>
+      <div class="cbox">
+        <div class="ctitle-row"><div class="ctitle">Source Comparison</div></div>
+        <div class="cwrap" style="height:210px"><canvas id="cSource"></canvas></div>
+      </div>
     </div>
 
+    <!-- Agent Table -->
     <div class="sec-hdr">Agent Performance</div>
-    <div class="cbox" style="margin-bottom:0;overflow-x:auto"><div id="agtTableWrap"></div></div>
+    <div class="cbox" style="overflow-x:auto"><div id="agtTableWrap"></div></div>
 
+    <!-- Quick Insights -->
     <div class="qi-box">
       <div class="qi-header">
         <div class="qi-title">💡 Quick Insights</div>
@@ -347,19 +663,64 @@ body{font-family:'Segoe UI',system-ui,sans-serif;background:var(--bg);color:var(
       <ul class="qi-list" id="qiList"></ul>
     </div>
 
-  </div>
+  </div><!-- /dash -->
 </main>
-</div>
+</div><!-- /shell -->
 
 <script>
-// ── State ─────────────────────────────────────────────────────────────────────
+// ═══ STATE ════════════════════════════════════════════════════════════════════
 let currentAnalytics=null, charts={}, allInsights=[], insightPage=0;
-let activeTab='csv', isLive=false, refreshTimer=null, countdownTimer=null;
-let nextRefreshIn=60;
+let activeTab='sheet', isLive=false, refreshTimer=null, countdownTimer=null;
+let nextRefreshIn=1800;
+let dailyData=[], dailyZoomStart=0, dailyZoomWindow=30;
+let chatHistory=[];  // [{role:'user'|'assistant', content:'...'}]
 const ACTIVE={dates:[],diseases:[],agents:[],sources:[]};
-const COLORS=['#2e7dd4','#1d9e75','#d94040','#b86a10','#7c5cbf','#d4537e','#5dcaa5','#639922','#8a8880','#0f6e56','#a32d2d','#3c3489'];
+let allDates=[];  // sorted list of all dates for date range filter
 
-// ── Tab switching ─────────────────────────────────────────────────────────────
+// Brand-palette chart colors (lighter, minimal)
+const COLORS=[
+  'rgba(44,122,58,.75)','rgba(232,98,42,.75)','rgba(56,163,73,.7)',
+  'rgba(240,133,77,.7)','rgba(46,125,212,.7)','rgba(107,79,187,.7)',
+  'rgba(93,202,165,.75)','rgba(196,122,26,.7)','rgba(217,64,64,.7)',
+  'rgba(99,153,34,.7)','rgba(46,74,124,.65)','rgba(60,52,137,.7)'
+];
+
+const chartDefaults={
+  responsive:true, maintainAspectRatio:false,
+  animation:{duration:700,easing:'easeOutQuart'},
+  plugins:{
+    tooltip:{
+      mode:'index', intersect:false,
+      backgroundColor:'rgba(28,28,26,.92)',
+      titleColor:'#fff', bodyColor:'rgba(255,255,255,.85)',
+      borderColor:'rgba(255,255,255,.1)', borderWidth:1,
+      cornerRadius:8, padding:10,
+      callbacks:{
+        label: ctx => {
+          const v = ctx.parsed.y ?? ctx.parsed.x;
+          return ` ${ctx.dataset.label}: ${typeof v==='number'?v.toLocaleString():v}`;
+        }
+      }
+    },
+    legend:{labels:{font:{size:10},boxWidth:10,padding:8,usePointStyle:true}}
+  }
+};
+
+// ═══ MOBILE SIDEBAR ══════════════════════════════════════════════════════════
+function toggleSidebar(){
+  const sb=document.getElementById('sidebar');
+  const ov=document.getElementById('sidebarOverlay');
+  sb.classList.toggle('open');
+  ov.classList.toggle('show');
+}
+function closeSidebarOnMobile(){
+  if(window.innerWidth<=768){
+    document.getElementById('sidebar').classList.remove('open');
+    document.getElementById('sidebarOverlay').classList.remove('show');
+  }
+}
+
+// ═══ TAB SWITCHING ═══════════════════════════════════════════════════════════
 function switchTab(tab){
   activeTab=tab;
   document.getElementById('tabCSV').classList.toggle('active',tab==='csv');
@@ -368,7 +729,7 @@ function switchTab(tab){
   document.getElementById('sheetPanel').classList.toggle('hidden',tab==='csv');
 }
 
-// ── Upload (CSV) ──────────────────────────────────────────────────────────────
+// ═══ UPLOAD CSV ══════════════════════════════════════════════════════════════
 const zone=document.getElementById('uploadZone');
 const inp=document.getElementById('fileInput');
 zone.addEventListener('click',()=>inp.click());
@@ -379,7 +740,8 @@ inp.addEventListener('change',()=>uploadFiles(inp.files));
 
 function setSrcStatus(msg,err){
   const el=document.getElementById('srcStatus');
-  el.textContent=msg; el.style.color=err?'var(--red)':'var(--text3)';
+  el.textContent=msg;
+  el.style.color=err?'var(--red)':'var(--text3)';
 }
 
 function uploadFiles(files){
@@ -396,19 +758,18 @@ function uploadFiles(files){
     currentAnalytics=data.analytics;
     buildSlicers(data.analytics);
     renderDashboard(data.analytics);
+    closeSidebarOnMobile();
   }).catch(()=>{zone.classList.remove('loading');setSrcStatus('❌ Upload failed',true)});
 }
 
-// ── Live Dashboard connect — URL is server-side only ─────────────────────────
+// ═══ LIVE SHEET ═══════════════════════════════════════════════════════════════
 function connectSheet(){
   const btn=document.getElementById('connectBtn');
-  btn.disabled=true; btn.textContent='Connecting...';
+  btn.disabled=true; btn.innerHTML='<span class="spinner"></span> Connecting...';
   setSrcStatus('Connecting to live data source...');
-
-  fetch('/connect_sheet',{method:'POST',headers:{'Content-Type':'application/json'},
-    body:JSON.stringify({})})
+  fetch('/connect_sheet',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({})})
   .then(r=>r.json()).then(data=>{
-    btn.disabled=false; btn.textContent='⚡ Connect & Load Live Data';
+    btn.disabled=false; btn.textContent='⚡ Connect Live Data';
     if(data.error){setSrcStatus('❌ '+data.error,true);return}
     setSrcStatus(`✅ ${data.total_rows.toLocaleString()} leads loaded`);
     isLive=true; setLiveUI(true);
@@ -417,75 +778,124 @@ function connectSheet(){
     renderDashboard(data.analytics);
     updateLastFetched(data.last_fetched);
     startRefreshCycle();
-  }).catch(()=>{
-    btn.disabled=false; btn.textContent='🔗 Connect Live Sheet';
-    setSrcStatus('❌ Connection failed',true);
-  });
+    closeSidebarOnMobile();
+  }).catch(()=>{btn.disabled=false;btn.textContent='⚡ Connect Live Data';setSrcStatus('❌ Connection failed',true)});
 }
 
-// ── Live refresh cycle ────────────────────────────────────────────────────────
 function setLiveUI(live){
   document.getElementById('liveBar').classList.toggle('hidden',!live);
   document.getElementById('liveTagTop').classList.toggle('hidden',!live);
   const dot=document.getElementById('dataDot');
   dot.className=live?'dot-live-sm':'dot-static';
+  const mDot=document.getElementById('mobileDataDot');
+  if(mDot) mDot.className=live?'dot-live-sm':'dot-static';
 }
 
 function startRefreshCycle(){
   if(refreshTimer) clearInterval(refreshTimer);
   if(countdownTimer) clearInterval(countdownTimer);
-  nextRefreshIn=60;
+  nextRefreshIn=1800;  // 30 minutes
 
-  // Countdown display
   countdownTimer=setInterval(()=>{
     nextRefreshIn=Math.max(0,nextRefreshIn-1);
-    document.getElementById('countdownText').textContent=`Auto-refresh in ${nextRefreshIn}s`;
-    if(nextRefreshIn===0) nextRefreshIn=60;
+    const m=Math.floor(nextRefreshIn/60), s=nextRefreshIn%60;
+    document.getElementById('countdownText').textContent=
+      `Auto-refresh in ${m}:${s.toString().padStart(2,'0')}`;
+    if(nextRefreshIn===0) nextRefreshIn=1800;
   },1000);
 
-  // Actual refresh every 60s
   refreshTimer=setInterval(()=>{
     fetch('/refresh_sheet',{method:'POST'}).then(r=>r.json()).then(data=>{
-      if(data.error) return;
+      if(data.error)return;
       currentAnalytics=data.analytics;
       buildSlicers(data.analytics);
       renderDashboard(data.analytics);
       updateLastFetched(data.last_fetched);
-      nextRefreshIn=60;
+      nextRefreshIn=1800;
     });
-  },60000);
+  },1800000);  // 30 min
 }
 
 function manualRefresh(){
   const btn=document.querySelector('.refresh-btn');
-  btn.textContent='⟳ Refreshing...'; btn.disabled=true;
+  btn.textContent='⟳'; btn.disabled=true;
   fetch('/refresh_sheet',{method:'POST'}).then(r=>r.json()).then(data=>{
-    btn.textContent='⟳ Refresh'; btn.disabled=false;
+    btn.textContent='⟳'; btn.disabled=false;
     if(data.error){alert(data.error);return}
     currentAnalytics=data.analytics;
     buildSlicers(data.analytics);
     renderDashboard(data.analytics);
     updateLastFetched(data.last_fetched);
-    nextRefreshIn=60;
-  }).catch(()=>{btn.textContent='⟳ Refresh';btn.disabled=false});
+    nextRefreshIn=1800;
+  }).catch(()=>{btn.textContent='⟳';btn.disabled=false});
 }
 
 function updateLastFetched(ts){
   if(!ts)return;
   const d=new Date(ts*1000);
   document.getElementById('lastFetchedText').textContent=
-    `Last updated: ${d.toLocaleTimeString()}`;
+    `Updated: ${d.toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'})}`;
 }
 
-// ── Slicers ───────────────────────────────────────────────────────────────────
+// ═══ DATE RANGE FILTER ═══════════════════════════════════════════════════════
+function buildDateInputs(dates){
+  allDates=dates.slice().sort();
+  if(!allDates.length)return;
+  // Convert DD-MM-YYYY or similar to YYYY-MM-DD for input
+  const toInputDate = (s) => {
+    if(!s) return '';
+    // Try DD-MM-YYYY
+    const m1 = s.match(/^(\d{2})-(\d{2})-(\d{4})$/);
+    if(m1) return `${m1[3]}-${m1[2]}-${m1[1]}`;
+    // Try MM/DD/YYYY
+    const m2 = s.match(/^(\d{2})\/(\d{2})\/(\d{4})$/);
+    if(m2) return `${m2[3]}-${m2[1]}-${m2[2]}`;
+    // Already ISO
+    return s;
+  };
+  document.getElementById('dateFrom').value = toInputDate(allDates[0]);
+  document.getElementById('dateTo').value = toInputDate(allDates[allDates.length-1]);
+}
+
+function applyDateFilter(){
+  const fromEl=document.getElementById('dateFrom');
+  const toEl=document.getElementById('dateTo');
+  if(!fromEl.value||!toEl.value) return;
+
+  // Convert YYYY-MM-DD back to the format used in data (DD-MM-YYYY)
+  const toDataDate = (iso) => {
+    const [y,m,d]=iso.split('-');
+    return `${d}-${m}-${y}`;
+  };
+  const fromStr=toDataDate(fromEl.value);
+  const toStr=toDataDate(toEl.value);
+
+  // Filter allDates to those in range
+  const inRange=allDates.filter(d=>{
+    // Compare as strings in DD-MM-YYYY; need to compare as dates
+    const parsed=(s)=>{const p=s.split('-');return new Date(p[2],p[1]-1,p[0])};
+    const df=parsed(fromStr), dt=parsed(toStr), dd=parsed(d);
+    return dd>=df && dd<=dt;
+  });
+
+  ACTIVE.dates=inRange;
+  fetch('/filter',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(ACTIVE)})
+  .then(r=>r.json()).then(d=>{
+    if(!d.error){currentAnalytics=d.analytics;renderDashboard(d.analytics)}
+    else alert(d.error);
+  });
+}
+
+// ═══ SLICERS ═════════════════════════════════════════════════════════════════
 function buildSlicers(a){
   const p=document.getElementById('slicerPanel');
   p.classList.remove('hidden'); p.style.display='flex';
-  buildTags('dateTags',   a.dates,        'dates');
-  buildTags('diseaseTags',a.disease_list, 'diseases');
-  buildTags('sourceTags', a.source_list,  'sources');
-  buildTags('agentTags',  a.agent_list,   'agents');
+  buildDateInputs(a.dates||[]);
+  buildTags('diseaseTags',a.disease_list,'diseases');
+  buildTags('sourceTags',a.source_list,'sources');
+  buildTags('agentTags',a.agent_list,'agents');
 }
+
 function buildTags(id,items,key){
   const w=document.getElementById(id); w.innerHTML='';
   (items||[]).forEach(item=>{
@@ -499,46 +909,64 @@ function buildTags(id,items,key){
     w.appendChild(t);
   });
 }
+
 document.getElementById('applyBtn').addEventListener('click',()=>{
   fetch('/filter',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(ACTIVE)})
-  .then(r=>r.json()).then(d=>{if(!d.error){currentAnalytics=d.analytics;renderDashboard(d.analytics)}else alert(d.error)});
+  .then(r=>r.json()).then(d=>{
+    if(!d.error){currentAnalytics=d.analytics;renderDashboard(d.analytics)}else alert(d.error);
+  });
 });
+
 document.getElementById('resetBtn').addEventListener('click',()=>{
   Object.keys(ACTIVE).forEach(k=>ACTIVE[k]=[]);
   document.querySelectorAll('.tag.active').forEach(t=>t.classList.remove('active'));
+  // Reset date inputs
+  if(allDates.length){
+    const toInputDate=(s)=>{const m=s.match(/^(\d{2})-(\d{2})-(\d{4})$/);return m?`${m[3]}-${m[2]}-${m[1]}`:s};
+    document.getElementById('dateFrom').value=toInputDate(allDates[0]);
+    document.getElementById('dateTo').value=toInputDate(allDates[allDates.length-1]);
+  }
   fetch('/filter',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({})})
   .then(r=>r.json()).then(d=>{if(!d.error){currentAnalytics=d.analytics;renderDashboard(d.analytics)}});
 });
+
 document.getElementById('exportBtn').addEventListener('click',()=>{
   fetch('/export',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(ACTIVE)})
   .then(r=>r.blob()).then(b=>{const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download='mis_summary.csv';a.click()});
 });
 
-// ── Render ────────────────────────────────────────────────────────────────────
+// ═══ RENDER DASHBOARD ════════════════════════════════════════════════════════
 function renderDashboard(a){
   document.getElementById('uploadState').classList.add('hidden');
   document.getElementById('dash').classList.remove('hidden');
   const k=a.kpis;
-  document.getElementById('dataInfo').textContent=`${(k.total_leads||0).toLocaleString()} leads`;
+  const infoText=`${(k.total_leads||0).toLocaleString()} leads`;
+  document.getElementById('dataInfo').textContent=infoText;
+  const mInfo=document.getElementById('mobileInfo');
+  if(mInfo) mInfo.textContent=infoText;
   document.getElementById('topMeta').textContent=
     `${a.dates.length} date(s) · ${k.total_days||1} day(s) · Connect ${k.connect_rate}% · Conv ${k.conv_rate}%`;
-  renderKPIs(k); renderCharts(a); renderFunnel(a.funnel||[]);
-  renderAgentTable(a.agents||[]); buildQuickInsights(a);
+  renderKPIs(k);
+  renderCharts(a);
+  renderFunnel(a.funnel||[]);
+  renderAgentTable(a.agents||[]);
+  buildQuickInsights(a);
 }
 
+// ═══ KPI CARDS ═══════════════════════════════════════════════════════════════
 function renderKPIs(k){
   const cards=[
-    {l:'Total Leads',          v:(k.total_leads||0).toLocaleString(), s:`${k.total_days||1} day(s) · ${k.avg_daily_leads} avg/day`,  type:'blue',   badge:'',                                              bt:''},
-    {l:'Connect Rate',         v:`${k.connect_rate}%`,                 s:`${(k.connected||0).toLocaleString()} reached patient`,      type:'green',  badge:k.connect_rate>=50?'✓ On target':'↓ Below 50%', bt:k.connect_rate>=50?'bg-green':'bg-amber'},
-    {l:'Conversion',           v:`${k.conv_rate}%`,                    s:`${k.converted||0} leads converted`,                         type:'green',  badge:'Best: Liver 6.5%',                             bt:'bg-green'},
-    {l:'Untouched',            v:`${k.untouched_rate}%`,               s:`${k.untouched||0} never reached`,                           type:'red',    badge:'⚠ Fix immediately',                            bt:'bg-red'},
-    {l:'Hot Pipeline',         v:(k.hot_pipeline||0).toLocaleString(), s:'Callbacks + awaiting payment',                              type:'amber',  badge:`${k.waiting_payment||0} payment pending`,       bt:'bg-amber'},
-    {l:'Follow-up Rate',       v:`${k.followup_rate}%`,                s:`${k.followup||0} need next call`,                           type:'blue',   badge:'',                                              bt:''},
-    {l:'Not Interested',       v:`${k.not_int_rate}%`,                  s:`${k.not_interested||0} rejections`,                        type:'amber',  badge:'Rejection signal',                             bt:'bg-amber'},
-    {l:'Duplicates Detected',  v:(k.duplicates||0).toLocaleString(),   s:`${k.duplicates||0} duplicate leads found`,                  type:'purple', badge:k.duplicates>0?'Review & clean':'Clean ✓',     bt:k.duplicates>0?'bg-amber':'bg-green'},
+    {l:'Total Leads',          v:(k.total_leads||0).toLocaleString(),   s:`${k.total_days||1} day(s) · ${k.avg_daily_leads}/day`,         type:'blue',   badge:'',                                              bt:''},
+    {l:'Connect Rate',         v:`${k.connect_rate}%`,                   s:`${(k.connected||0).toLocaleString()} leads reached`,           type:'green',  badge:k.connect_rate>=50?'✓ On target':'↓ Below 50%',  bt:k.connect_rate>=50?'bg-green':'bg-orange'},
+    {l:'Conversion',           v:`${k.conv_rate}%`,                      s:`${k.converted||0} leads converted`,                           type:'green',  badge:'Revenue metric',                                bt:'bg-green'},
+    {l:'Untouched',            v:`${k.untouched_rate}%`,                 s:`${k.untouched||0} never reached`,                             type:'red',    badge:'⚠ Fix immediately',                            bt:'bg-red'},
+    {l:'Hot Pipeline',         v:(k.hot_pipeline||0).toLocaleString(),   s:'Callbacks + awaiting payment',                                type:'orange', badge:`${k.waiting_payment||0} payment pending`,       bt:'bg-orange'},
+    {l:'Follow-up Rate',       v:`${k.followup_rate}%`,                  s:`${k.followup||0} need next call`,                             type:'blue',   badge:'',                                              bt:''},
+    {l:'Not Interested',       v:`${k.not_int_rate}%`,                    s:`${k.not_interested||0} rejections`,                          type:'orange', badge:'Rejection signal',                             bt:'bg-orange'},
+    {l:'Duplicates',           v:(k.duplicates||0).toLocaleString(),     s:`${k.duplicates||0} duplicate leads found`,                    type:'purple', badge:k.duplicates>0?'Review & clean':'Clean ✓',     bt:k.duplicates>0?'bg-orange':'bg-green'},
   ];
   document.getElementById('kpiGrid').innerHTML=cards.map((c,i)=>`
-    <div class="kcard ${c.type}" style="animation-delay:${i*.06}s">
+    <div class="kcard ${c.type}" style="animation-delay:${i*.05}s">
       <div class="klabel">${c.l}</div>
       <div class="kval">${c.v}</div>
       <div class="ksub">${c.s}</div>
@@ -546,107 +974,230 @@ function renderKPIs(k){
     </div>`).join('');
 }
 
-// ── Charts ────────────────────────────────────────────────────────────────────
+// ═══ CHARTS ══════════════════════════════════════════════════════════════════
 function dc(id){if(charts[id]){charts[id].destroy();delete charts[id]}}
+
 function renderCharts(a){
-  renderDiseaseBar(a.disease||[]); renderDaily(a.daily||[],a.single_date);
-  renderConvBar(a.disease||[]); renderDispPie(a.dispositions||[]);
-  renderConnBar(a.disease||[]); renderSource(a.sources||[]);
+  renderDiseaseBar(a.disease||[]);
+  dailyData=a.daily||[];
+  dailyZoomStart=Math.max(0,dailyData.length-dailyZoomWindow);
+  renderDaily(a.single_date);
+  renderConvBar(a.disease||[]);
+  renderDispPie(a.dispositions||[]);
+  renderConnBar(a.disease||[]);
+  renderSource(a.sources||[]);
 }
+
+// Disease bar — with rich tooltip showing values above small bars
 function renderDiseaseBar(dis){
   dc('diseaseBar');
   charts.diseaseBar=new Chart(document.getElementById('cDiseaseBar'),{
-    type:'bar',data:{labels:dis.map(d=>d.Disease_Clean),datasets:[
-      {label:'Total Leads',data:dis.map(d=>d.total),    backgroundColor:'#2e7dd4',borderRadius:3},
-      {label:'Connected',  data:dis.map(d=>d.connected),backgroundColor:'#1d9e75',borderRadius:3}]},
-    options:{responsive:true,maintainAspectRatio:false,animation:{duration:700,easing:'easeOutQuart'},
-      plugins:{legend:{position:'top',labels:{font:{size:10},boxWidth:10,padding:8}}},
-      scales:{x:{ticks:{font:{size:9},maxRotation:30,autoSkip:false}},y:{beginAtZero:true,ticks:{font:{size:9}}}}}});
+    type:'bar',
+    data:{
+      labels:dis.map(d=>d.Disease_Clean),
+      datasets:[
+        {label:'Total Leads',data:dis.map(d=>d.total),backgroundColor:'rgba(44,122,58,.55)',borderRadius:4,borderSkipped:false},
+        {label:'Connected',  data:dis.map(d=>d.connected),backgroundColor:'rgba(232,98,42,.65)',borderRadius:4,borderSkipped:false}
+      ]
+    },
+    options:{
+      ...chartDefaults,
+      plugins:{
+        ...chartDefaults.plugins,
+        tooltip:{
+          ...chartDefaults.plugins.tooltip,
+          mode:'index',intersect:false,
+          callbacks:{
+            title: ctx=>ctx[0].label,
+            label: ctx=>{
+              const d=dis[ctx.dataIndex];
+              if(ctx.datasetIndex===0) return ` Total: ${d.total.toLocaleString()}`;
+              return ` Connected: ${d.connected.toLocaleString()} (${d.connect_pct}%)`;
+            },
+            afterBody: ctx=>{
+              const d=dis[ctx[0].dataIndex];
+              return [`  Conv: ${d.conv_pct}% (${d.converted} leads)`];
+            }
+          }
+        }
+      },
+      scales:{
+        x:{ticks:{font:{size:9},maxRotation:35,autoSkip:false,color:'#93918c'},grid:{display:false}},
+        y:{beginAtZero:true,ticks:{font:{size:9},color:'#93918c'},grid:{color:'rgba(0,0,0,.04)'}}
+      }
+    }
+  });
 }
-function renderDaily(daily,singleDate){
+
+// Daily chart with zoom
+function renderDaily(singleDate){
   dc('daily');
-  if(!daily.length)return;
+  if(!dailyData.length)return;
   const title=document.getElementById('dailyChartTitle');
   if(singleDate){
-    title.textContent='Lead breakdown — '+daily[0].Date;
-    const d=daily[0];
+    title.textContent='Lead breakdown — '+dailyData[0].Date;
+    const d=dailyData[0];
     charts.daily=new Chart(document.getElementById('cDaily'),{
-      type:'bar',data:{labels:['Total Leads','Connected','Untouched','Ringing'],
+      type:'bar',
+      data:{labels:['Total','Connected','Untouched','Ringing'],
         datasets:[{data:[d.total,d.connected,d.untouched,d.ringing],
-          backgroundColor:['#2e7dd4','#1d9e75','#d94040','#b86a10'],borderRadius:4}]},
-      options:{responsive:true,maintainAspectRatio:false,animation:{duration:700},
-        plugins:{legend:{display:false}},
-        scales:{x:{ticks:{font:{size:10}}},y:{beginAtZero:true,ticks:{font:{size:9}},afterDataLimits:s=>{s.max=s.max*1.15}}}}});
-  } else {
-    title.textContent='Daily lead volume & connect trend';
-    charts.daily=new Chart(document.getElementById('cDaily'),{
-      type:'line',data:{labels:daily.map(d=>d.Date),datasets:[
-        {label:'Total Leads',data:daily.map(d=>d.total),      borderColor:'#2e7dd4',backgroundColor:'rgba(46,125,212,.07)',tension:.35,fill:true, pointRadius:4,pointHoverRadius:6,yAxisID:'y'},
-        {label:'Connect %',  data:daily.map(d=>d.connect_pct),borderColor:'#1d9e75',backgroundColor:'transparent',          tension:.35,fill:false,pointRadius:4,yAxisID:'y2',borderDash:[5,3]},
-        {label:'Untouched %',data:daily.map(d=>d.untouched_pct),borderColor:'#d94040',backgroundColor:'transparent',        tension:.35,fill:false,pointRadius:3,yAxisID:'y2',borderDash:[3,3]}]},
-      options:{responsive:true,maintainAspectRatio:false,animation:{duration:700},
-        plugins:{legend:{position:'top',labels:{font:{size:10},boxWidth:10,padding:6}},tooltip:{mode:'index',intersect:false}},
-        scales:{x:{ticks:{font:{size:9},maxRotation:30,autoSkip:true,maxTicksLimit:10}},
-          y:{position:'left',beginAtZero:true,ticks:{font:{size:9}}},
-          y2:{position:'right',beginAtZero:true,min:0,max:100,ticks:{font:{size:9},callback:v=>v+'%'},grid:{drawOnChartArea:false}}}}});
+          backgroundColor:['rgba(44,122,58,.65)','rgba(56,163,73,.65)','rgba(217,64,64,.65)','rgba(196,122,26,.65)'],borderRadius:5}]},
+      options:{
+        ...chartDefaults,
+        plugins:{...chartDefaults.plugins,legend:{display:false},
+          tooltip:{...chartDefaults.plugins.tooltip,callbacks:{label:ctx=>` ${ctx.label}: ${ctx.parsed.y.toLocaleString()}`}}},
+        scales:{x:{ticks:{font:{size:10},color:'#93918c'},grid:{display:false}},
+          y:{beginAtZero:true,ticks:{font:{size:9},color:'#93918c'},grid:{color:'rgba(0,0,0,.04)'},afterDataLimits:s=>{s.max=s.max*1.15}}}
+      }
+    });
+    return;
   }
+  title.textContent='Daily Lead Volume & Connect Trend';
+  const slice=dailyData.slice(dailyZoomStart, dailyZoomStart+dailyZoomWindow);
+  charts.daily=new Chart(document.getElementById('cDaily'),{
+    type:'line',
+    data:{
+      labels:slice.map(d=>d.Date),
+      datasets:[
+        {label:'Total Leads',data:slice.map(d=>d.total),borderColor:'rgba(44,122,58,.9)',backgroundColor:'rgba(44,122,58,.08)',tension:.4,fill:true,pointRadius:3,pointHoverRadius:6,yAxisID:'y',borderWidth:2},
+        {label:'Connect %', data:slice.map(d=>d.connect_pct),borderColor:'rgba(232,98,42,.9)',backgroundColor:'transparent',tension:.4,fill:false,pointRadius:2,pointHoverRadius:5,yAxisID:'y2',borderWidth:2,borderDash:[6,3]},
+        {label:'Untouched %',data:slice.map(d=>d.untouched_pct),borderColor:'rgba(217,64,64,.7)',backgroundColor:'transparent',tension:.4,fill:false,pointRadius:1,pointHoverRadius:4,yAxisID:'y2',borderWidth:1.5,borderDash:[3,3]}
+      ]
+    },
+    options:{
+      ...chartDefaults,
+      plugins:{
+        ...chartDefaults.plugins,
+        tooltip:{...chartDefaults.plugins.tooltip,mode:'index',intersect:false}
+      },
+      scales:{
+        x:{ticks:{font:{size:8},maxRotation:30,autoSkip:true,maxTicksLimit:8,color:'#93918c'},grid:{color:'rgba(0,0,0,.03)'}},
+        y:{position:'left',beginAtZero:true,ticks:{font:{size:9},color:'#93918c'},grid:{color:'rgba(0,0,0,.04)'}},
+        y2:{position:'right',beginAtZero:true,min:0,max:100,ticks:{font:{size:9},color:'#93918c',callback:v=>v+'%'},grid:{drawOnChartArea:false}}
+      }
+    }
+  });
 }
+
+// Zoom daily chart
+function zoomDaily(dir){
+  if(!dailyData.length||dailyData.length<=1) return;
+  if(dir===0){dailyZoomWindow=30;dailyZoomStart=Math.max(0,dailyData.length-30);}
+  else if(dir<0){dailyZoomWindow=Math.max(7,dailyZoomWindow-7);}
+  else{dailyZoomWindow=Math.min(dailyData.length,dailyZoomWindow+7);}
+  dailyZoomStart=Math.max(0,Math.min(dailyData.length-dailyZoomWindow,dailyZoomStart));
+  renderDaily(false);
+}
+
 function renderConvBar(dis){
   dc('convBar');
   const s=[...dis].sort((a,b)=>b.conv_pct-a.conv_pct);
   charts.convBar=new Chart(document.getElementById('cConvBar'),{
-    type:'bar',data:{labels:s.map(d=>d.Disease_Clean),datasets:[{label:'Conv %',data:s.map(d=>d.conv_pct),borderRadius:3,
-      backgroundColor:s.map(d=>d.conv_pct>=4?'#1d9e75':d.conv_pct>=2?'#b86a10':'#d94040')}]},
-    options:{indexAxis:'y',responsive:true,maintainAspectRatio:false,animation:{duration:700},
-      plugins:{legend:{display:false}},scales:{x:{beginAtZero:true,ticks:{font:{size:9},callback:v=>v+'%'}},y:{ticks:{font:{size:9}}}}}});
+    type:'bar',
+    data:{labels:s.map(d=>d.Disease_Clean),
+      datasets:[{label:'Conv %',data:s.map(d=>d.conv_pct),borderRadius:4,borderSkipped:false,
+        backgroundColor:s.map(d=>d.conv_pct>=4?'rgba(44,122,58,.7)':d.conv_pct>=2?'rgba(232,98,42,.7)':'rgba(217,64,64,.65)')}]},
+    options:{
+      ...chartDefaults,
+      indexAxis:'y',
+      plugins:{...chartDefaults.plugins,legend:{display:false},
+        tooltip:{...chartDefaults.plugins.tooltip,callbacks:{
+          title:ctx=>ctx[0].label,
+          label:ctx=>{const d=s[ctx.dataIndex];return [` Conv: ${d.conv_pct}%`,` Converted: ${d.converted} leads`,` Connect: ${d.connect_pct}%`]}
+        }}},
+      scales:{
+        x:{beginAtZero:true,ticks:{font:{size:9},color:'#93918c',callback:v=>v+'%'},grid:{color:'rgba(0,0,0,.04)'}},
+        y:{ticks:{font:{size:9},color:'#93918c'},grid:{display:false}}
+      }
+    }
+  });
 }
+
 function renderDispPie(disps){
   dc('dispPie');
   const top=disps.slice(0,12);
   charts.dispPie=new Chart(document.getElementById('cDispPie'),{
-    type:'doughnut',data:{labels:top.map(d=>`${d.disposition} (${d.count})`),
-      datasets:[{data:top.map(d=>d.count),backgroundColor:COLORS,borderWidth:2,borderColor:'#fff'}]},
-    options:{responsive:true,maintainAspectRatio:false,cutout:'45%',animation:{animateRotate:true,duration:700},
-      plugins:{legend:{position:'right',labels:{font:{size:8},boxWidth:8,padding:4}}}}});
+    type:'doughnut',
+    data:{labels:top.map(d=>`${d.disposition} (${d.count})`),
+      datasets:[{data:top.map(d=>d.count),backgroundColor:COLORS,borderWidth:2,borderColor:'#fff',hoverOffset:6}]},
+    options:{
+      ...chartDefaults,cutout:'48%',
+      plugins:{
+        ...chartDefaults.plugins,
+        legend:{position:'right',labels:{font:{size:8},boxWidth:8,padding:4,usePointStyle:true}},
+        tooltip:{...chartDefaults.plugins.tooltip,callbacks:{label:ctx=>` ${ctx.label}: ${top[ctx.dataIndex].pct}%`}}
+      }
+    }
+  });
 }
+
 function renderConnBar(dis){
   dc('connBar');
   const s=[...dis].sort((a,b)=>b.connect_pct-a.connect_pct);
   charts.connBar=new Chart(document.getElementById('cConnBar'),{
-    type:'bar',data:{labels:s.map(d=>d.Disease_Clean),datasets:[{label:'Connect %',data:s.map(d=>d.connect_pct),borderRadius:3,
-      backgroundColor:s.map(d=>d.connect_pct>=50?'#1d9e75':d.connect_pct>=35?'#2e7dd4':'#d94040')}]},
-    options:{indexAxis:'y',responsive:true,maintainAspectRatio:false,animation:{duration:700},
-      plugins:{legend:{display:false}},scales:{x:{min:0,max:100,ticks:{font:{size:9},callback:v=>v+'%'}},y:{ticks:{font:{size:9}}}}}});
-}
-function renderSource(sources){
-  dc('source');
-  if(!sources.length){document.getElementById('cSource').parentElement.innerHTML='<div style="color:var(--text3);font-size:11px;padding:40px;text-align:center">No source data</div>';return}
-  charts.source=new Chart(document.getElementById('cSource'),{
-    type:'bar',data:{labels:sources.map(s=>s.Source),datasets:[
-      {label:'Total',    data:sources.map(s=>s.total),       backgroundColor:'#2e7dd4',borderRadius:3,yAxisID:'y'},
-      {label:'Conv %',   data:sources.map(s=>s.conv_pct),    backgroundColor:'#1d9e75',borderRadius:3,yAxisID:'y2'},
-      {label:'Connect %',data:sources.map(s=>s.connect_pct), backgroundColor:'#b86a10',borderRadius:3,yAxisID:'y2'}]},
-    options:{responsive:true,maintainAspectRatio:false,animation:{duration:700},
-      plugins:{legend:{position:'top',labels:{font:{size:10},boxWidth:10,padding:6}}},
-      scales:{x:{ticks:{font:{size:10}}},y:{position:'left',beginAtZero:true,ticks:{font:{size:9}}},
-        y2:{position:'right',beginAtZero:true,min:0,max:100,ticks:{font:{size:9},callback:v=>v+'%'},grid:{drawOnChartArea:false}}}}});
+    type:'bar',
+    data:{labels:s.map(d=>d.Disease_Clean),
+      datasets:[{label:'Connect %',data:s.map(d=>d.connect_pct),borderRadius:4,borderSkipped:false,
+        backgroundColor:s.map(d=>d.connect_pct>=50?'rgba(44,122,58,.7)':d.connect_pct>=35?'rgba(232,98,42,.7)':'rgba(217,64,64,.65)')}]},
+    options:{
+      ...chartDefaults,
+      indexAxis:'y',
+      plugins:{...chartDefaults.plugins,legend:{display:false},
+        tooltip:{...chartDefaults.plugins.tooltip,callbacks:{
+          title:ctx=>ctx[0].label,
+          label:ctx=>{const d=s[ctx.dataIndex];return [` Connect: ${d.connect_pct}%`,` Connected: ${d.connected} leads`,` Total: ${d.total} leads`]}
+        }}},
+      scales:{
+        x:{min:0,max:100,ticks:{font:{size:9},color:'#93918c',callback:v=>v+'%'},grid:{color:'rgba(0,0,0,.04)'}},
+        y:{ticks:{font:{size:9},color:'#93918c'},grid:{display:false}}
+      }
+    }
+  });
 }
 
-// ── Funnel ────────────────────────────────────────────────────────────────────
+function renderSource(sources){
+  dc('source');
+  if(!sources.length){
+    document.getElementById('cSource').parentElement.innerHTML='<div style="color:var(--text3);font-size:11px;padding:40px;text-align:center">No source data</div>';
+    return;
+  }
+  charts.source=new Chart(document.getElementById('cSource'),{
+    type:'bar',
+    data:{labels:sources.map(s=>s.Source),datasets:[
+      {label:'Total',    data:sources.map(s=>s.total),       backgroundColor:'rgba(44,122,58,.6)',borderRadius:4,yAxisID:'y'},
+      {label:'Conv %',   data:sources.map(s=>s.conv_pct),    backgroundColor:'rgba(232,98,42,.65)',borderRadius:4,yAxisID:'y2'},
+      {label:'Connect %',data:sources.map(s=>s.connect_pct), backgroundColor:'rgba(56,163,73,.5)',borderRadius:4,yAxisID:'y2'}
+    ]},
+    options:{
+      ...chartDefaults,
+      plugins:{...chartDefaults.plugins,legend:{...chartDefaults.plugins.legend,position:'top'}},
+      scales:{
+        x:{ticks:{font:{size:10},color:'#93918c'},grid:{display:false}},
+        y:{position:'left',beginAtZero:true,ticks:{font:{size:9},color:'#93918c'},grid:{color:'rgba(0,0,0,.04)'}},
+        y2:{position:'right',beginAtZero:true,min:0,max:100,ticks:{font:{size:9},color:'#93918c',callback:v=>v+'%'},grid:{drawOnChartArea:false}}
+      }
+    }
+  });
+}
+
+// ═══ FUNNEL ══════════════════════════════════════════════════════════════════
 function renderFunnel(funnel){
-  const fc=['#2e7dd4','#2e7dd4','#1d9e75','#b86a10','#1d9e75'];
+  const fc=['rgba(44,122,58,.8)','rgba(56,163,73,.75)','rgba(232,98,42,.8)','rgba(196,122,26,.75)','rgba(44,122,58,.9)'];
   document.getElementById('funnelWrap').innerHTML=funnel.map((s,i)=>`
     <div class="funnel-row">
       <div class="funnel-label">${s.stage}</div>
-      <div class="funnel-bar-bg"><div class="funnel-bar" style="width:${s.pct}%;background:${fc[i]};min-width:${s.count>0?'28px':'0'}">
-        <span class="funnel-val">${s.count.toLocaleString()}</span></div></div>
+      <div class="funnel-bar-bg">
+        <div class="funnel-bar" style="width:${s.pct}%;background:${fc[i]};min-width:${s.count>0?'32px':'0'}">
+          <span class="funnel-val">${s.count.toLocaleString()}</span>
+        </div>
+      </div>
       <div class="funnel-pct">${s.pct}%</div>
     </div>`).join('');
 }
 
-// ── Agent Table ───────────────────────────────────────────────────────────────
+// ═══ AGENT TABLE ══════════════════════════════════════════════════════════════
 function renderAgentTable(agents){
-  if(!agents.length){document.getElementById('agtTableWrap').innerHTML='<div style="color:var(--text3);font-size:11px;padding:12px">No agent data</div>';return}
+  if(!agents.length){document.getElementById('agtTableWrap').innerHTML='<div style="color:var(--text3);font-size:11px;padding:16px">No agent data</div>';return}
   document.getElementById('agtTableWrap').innerHTML=`
     <table class="agt-table"><thead><tr>
       <th>Agent</th><th>Leads</th><th>Connected</th><th>Connect%</th>
@@ -654,16 +1205,19 @@ function renderAgentTable(agents){
     </tr></thead><tbody>`+agents.map(a=>{
       const cp=a.conv_pct,cc=a.connect_pct;
       return `<tr>
-        <td style="font-weight:600;color:var(--text)">${a['Agent Name']}</td>
-        <td>${(a.total||0).toLocaleString()}</td><td>${a.connected||0}</td>
+        <td style="font-weight:700;color:var(--text)">${a['Agent Name']}</td>
+        <td>${(a.total||0).toLocaleString()}</td>
+        <td>${a.connected||0}</td>
         <td><span class="pill ${cc>=50?'pill-g':cc>=35?'pill-a':'pill-r'}">${cc}%</span></td>
         <td>${a.converted||0}</td>
         <td><span class="pill ${cp>=5?'pill-g':cp>=2?'pill-a':'pill-r'}">${cp}%</span></td>
-        <td>${a.followup||0}</td><td>${a.followup_pct}%</td></tr>`;
+        <td>${a.followup||0}</td>
+        <td>${a.followup_pct}%</td>
+      </tr>`;
     }).join('')+'</tbody></table>';
 }
 
-// ── Quick Insights ────────────────────────────────────────────────────────────
+// ═══ QUICK INSIGHTS ═══════════════════════════════════════════════════════════
 function buildQuickInsights(a){
   const k=a.kpis,dis=a.disease||[],agt=a.agents||[],src=a.sources||[],daily=a.daily||[];
   const bestAgt=agt.length?[...agt].sort((x,y)=>y.conv_pct-x.conv_pct)[0]:null;
@@ -671,52 +1225,97 @@ function buildQuickInsights(a){
   const bestDis=dis.length?[...dis].sort((x,y)=>y.conv_pct-x.conv_pct)[0]:null;
   const lowDay=daily.length?[...daily].sort((x,y)=>x.connect_pct-y.connect_pct)[0]:null;
   const fbSrc=src.find(s=>s.Source==='Facebook'),waSrc=src.find(s=>s.Source==='WhatsApp');
-  const preeti=agt.find(a=>a['Agent Name']==='Preeti');
   allInsights=[
-    {dot:'dot-r',text:`🔴 ${k.untouched_rate}% leads (${k.untouched}) untouched — agents never called or still ringing. Biggest revenue leak.`},
-    {dot:'dot-r',text:zeroAgts.length>0?`🔴 ${zeroAgts.map(a=>a['Agent Name']).join(', ')} — 0% conversion despite ${zeroAgts.reduce((s,a)=>s+a.total,0)} leads. Urgent coaching needed.`:`🔴 ${k.not_int_rate}% rejection rate — review sales script.`},
-    {dot:'dot-r',text:preeti?`🔴 Preeti handled ${preeti.total} leads with ${preeti.conv_pct}% conversion — highest lead count with lowest output. Manager review needed.`:`🔴 ${k.not_int_rate}% rejection rate signals pitch quality issue.`},
-    {dot:'dot-r',text:lowDay?`🔴 ${lowDay.Date} was worst day — ${lowDay.connect_pct}% connect, ${lowDay.untouched_pct}% untouched. Investigate.`:`🔴 Follow-up rate ${k.followup_rate}% — warm leads going cold.`},
-    {dot:'dot-a',text:waSrc&&fbSrc?`🟡 WhatsApp (${waSrc.conv_pct}% conv) 3× worse than Facebook (${fbSrc.conv_pct}% conv). Review WhatsApp strategy.`:`🟡 ${k.duplicates} duplicate leads detected — clean CRM data.`},
-    {dot:'dot-a',text:`🟡 ${k.waiting_payment} leads in 'Waiting For Payment' — follow up TODAY to close this month's revenue.`},
-    {dot:'dot-a',text:`🟡 ${k.callbacks} callbacks scheduled — ensure agents prioritise these before fresh leads.`},
-    {dot:'dot-a',text:`🟡 Connect rate ${k.connect_rate}% — target 50%+. ${k.untouched} leads are reachable if agents prioritise.`},
-    {dot:'dot-g',text:bestAgt?`🟢 ${bestAgt['Agent Name']} is top performer: ${bestAgt.conv_pct}% conversion from ${bestAgt.total} leads — use as team benchmark.`:`🟢 Hot pipeline of ${k.hot_pipeline} leads ready to close.`},
-    {dot:'dot-g',text:bestDis?`🟢 ${bestDis.Disease_Clean} converts at ${bestDis.conv_pct}% — highest ROI disease. Increase lead volume here.`:`🟢 Funnel shows ${k.conv_rate}% conversion — focus on hot pipeline.`},
-    {dot:'dot-b',text:`💡 Reducing untouched rate from ${k.untouched_rate}% to 20% could yield ~${Math.round(k.untouched*k.conv_rate/100)} additional conversions.`},
-    {dot:'dot-b',text:`💡 ${k.hot_pipeline} hot pipeline leads — converting 30% would add ${Math.round(k.hot_pipeline*0.3)} conversions immediately.`},
+    {dot:'dot-r',text:`🔴 ${k.untouched_rate}% leads (${k.untouched}) untouched — agents never called. This is the single biggest revenue leak right now.`},
+    {dot:'dot-r',text:zeroAgts.length>0?`🔴 ${zeroAgts.map(a=>a['Agent Name']).join(', ')} have 0% conversion from ${zeroAgts.reduce((s,a)=>s+a.total,0)} leads combined — needs urgent management review.`:`🔴 ${k.not_int_rate}% rejection rate — consider reviewing the sales script and pitch quality.`},
+    {dot:'dot-r',text:lowDay?`🔴 Worst day: ${lowDay.Date} — ${lowDay.connect_pct}% connect rate, ${lowDay.untouched_pct}% untouched. Investigate what caused this dip.`:`🔴 Follow-up backlog: ${k.followup} leads need a callback — warm leads going cold.`},
+    {dot:'dot-a',text:`🟡 ${k.waiting_payment} leads in 'Waiting For Payment' — follow up TODAY to close this month's revenue before it slips.`},
+    {dot:'dot-a',text:`🟡 ${k.callbacks} callbacks scheduled — ensure agents prioritise these before picking up fresh leads.`},
+    {dot:'dot-a',text:waSrc&&fbSrc?`🟡 WhatsApp leads convert at ${waSrc.conv_pct}% vs Facebook at ${fbSrc.conv_pct}% — review WhatsApp handling strategy.`:`🟡 ${k.duplicates} duplicate leads detected — clean CRM data to avoid wasted agent time.`},
+    {dot:'dot-g',text:bestAgt?`🟢 ${bestAgt['Agent Name']} is top performer: ${bestAgt.conv_pct}% conversion from ${bestAgt.total} leads — use as benchmark for team training sessions.`:`🟢 Hot pipeline of ${k.hot_pipeline} leads ready to close — prioritise daily follow-up.`},
+    {dot:'dot-g',text:bestDis?`🟢 ${bestDis.Disease_Clean} converts at ${bestDis.conv_pct}% — highest ROI disease. Consider increasing lead volume here for maximum revenue impact.`:`🟢 ${k.conv_rate}% overall conversion — focus agent energy on the hot pipeline of ${k.hot_pipeline} leads.`},
+    {dot:'dot-b',text:`💡 If untouched rate drops from ${k.untouched_rate}% to 20%, you could gain ~${Math.round(k.untouched*k.conv_rate/100)} more conversions at current rates.`},
+    {dot:'dot-b',text:`💡 Converting just 30% of the hot pipeline (${k.hot_pipeline} leads) would add ${Math.round(k.hot_pipeline*0.3)} conversions immediately.`},
   ];
   insightPage=0; showInsightPage();
 }
+
 function showInsightPage(){
   const start=insightPage*5,slice=allInsights.slice(start,start+5);
   const btn=document.getElementById('qiNextBtn');
   document.getElementById('qiList').innerHTML=slice.map((ins,i)=>`
     <li class="qi-item" style="animation-delay:${i*.07}s">
-      <span class="qi-dot ${ins.dot}"></span><span>${ins.text}</span></li>`).join('');
+      <span class="qi-dot ${ins.dot}"></span><span>${ins.text}</span>
+    </li>`).join('');
   const nextStart=(insightPage+1)*5;
   btn.textContent=nextStart>=allInsights.length?'← Start Over':`Show More (${Math.min(5,allInsights.length-nextStart)} more) →`;
 }
+
 function showNextInsights(){
   insightPage=(insightPage+1)*5>=allInsights.length?0:insightPage+1;
   showInsightPage();
 }
 
-// ── AI ────────────────────────────────────────────────────────────────────────
-function setQ(q){document.getElementById('aiQ').value=q}
-function fetchInsights(){
-  const btn=document.getElementById('aiBtn'),content=document.getElementById('aiContent');
-  const q=document.getElementById('aiQ').value;
-  btn.disabled=true; btn.innerHTML='<span class="spinner"></span> Analyzing...';
-  content.innerHTML='<span class="ai-placeholder">Generating insights...</span>';
-  fetch('/insights',{method:'POST',headers:{'Content-Type':'application/json'},
-    body:JSON.stringify({analytics:currentAnalytics,question:q})})
-  .then(r=>r.json()).then(d=>{
-    btn.disabled=false; btn.innerHTML='<span>Generate Insights</span>';
-    if(d.error){content.textContent='⚠ '+d.error;return}
-    content.textContent=d.insights;
-  }).catch(()=>{btn.disabled=false;btn.innerHTML='<span>Generate Insights</span>';content.textContent='⚠ Failed.'});
+// ═══ AI CHATBOT ═══════════════════════════════════════════════════════════════
+function addMessage(role, content, isTyping=false){
+  const box=document.getElementById('chatMessages');
+  const div=document.createElement('div');
+  div.className=`msg ${role}`;
+  div.innerHTML=`
+    <div class="msg-avatar">${role==='user'?'A':'🌿'}</div>
+    <div class="msg-bubble">${isTyping?'<div class="msg-typing"><span class="typing-dot"></span><span class="typing-dot"></span><span class="typing-dot"></span></div>':escapeHtml(content)}</div>
+  `;
+  box.appendChild(div);
+  box.scrollTop=box.scrollHeight;
+  return div;
 }
+
+function escapeHtml(s){
+  return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/\n/g,'<br>');
+}
+
+function clearChat(){
+  chatHistory=[];
+  document.getElementById('chatMessages').innerHTML='';
+}
+
+function sendMsg(presetQ){
+  const input=document.getElementById('aiQ');
+  const q=(presetQ||input.value).trim();
+  if(!q)return;
+  if(!currentAnalytics){alert('Please load data first');return}
+
+  input.value='';
+  addMessage('user',q);
+  chatHistory.push({role:'user',content:q});
+
+  const btn=document.getElementById('aiBtn');
+  btn.disabled=true; btn.textContent='...';
+  const typingEl=addMessage('ai','',true);
+
+  fetch('/insights',{
+    method:'POST',
+    headers:{'Content-Type':'application/json'},
+    body:JSON.stringify({analytics:currentAnalytics,question:q,history:chatHistory.slice(0,-1)})
+  }).then(r=>r.json()).then(d=>{
+    btn.disabled=false; btn.textContent='Send ↗';
+    typingEl.remove();
+    if(d.error){
+      addMessage('ai','⚠ '+d.error);
+    } else {
+      addMessage('ai',d.insights);
+      chatHistory.push({role:'assistant',content:d.insights});
+    }
+  }).catch(()=>{
+    btn.disabled=false; btn.textContent='Send ↗';
+    typingEl.remove();
+    addMessage('ai','⚠ Failed to connect to AI service.');
+  });
+}
+
+// ═══ INIT ══════════════════════════════════════════════════════════════════════
+// Start with Live Data tab selected
+switchTab('sheet');
 </script>
 </body>
 </html>
