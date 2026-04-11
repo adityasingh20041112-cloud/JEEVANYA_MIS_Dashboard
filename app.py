@@ -62,7 +62,10 @@ def bg_refresh_worker():
                 cfg = SHEET_CONFIG.get(sid)
                 if not cfg:
                     continue
-                df_raw = fetch_sheet_as_df(cfg['original_url'])
+                sheet_url = cfg.get('original_url') or os.getenv('GSHEET_URL', '')
+                if not sheet_url:
+                    continue
+                df_raw = fetch_sheet_as_df(sheet_url)
                 df = process_df(df_raw)
                 new_rows = len(df)
                 with SHEET_LOCK:
@@ -120,13 +123,13 @@ def upload():
                     'analytics': get_full_analytics(combined),
                     'warnings': errors})
 
-# ── Google Sheets connect ──────────────────────────────────────────────────────
+# ── Google Sheets connect — URL is read from server env, never exposed to client ──
 @app.route('/connect_sheet', methods=['POST'])
 def connect_sheet():
-    body = request.get_json() or {}
-    url = body.get('url', '').strip()
+    # URL is stored server-side only; client never sends or sees it
+    url = os.getenv('GSHEET_URL', '').strip()
     if not url:
-        return jsonify({'error': 'Please provide a Google Sheets URL'}), 400
+        return jsonify({'error': 'Live data source not configured. Set GSHEET_URL in .env file.'}), 400
 
     try:
         df_raw = fetch_sheet_as_df(url)
@@ -186,7 +189,10 @@ def refresh_sheet():
         return jsonify({'error': 'No sheet connected'}), 400
     cfg = SHEET_CONFIG[sid]
     try:
-        df_raw = fetch_sheet_as_df(cfg['original_url'])
+        sheet_url = cfg.get('original_url') or os.getenv('GSHEET_URL', '')
+        if not sheet_url:
+            return jsonify({'error': 'No sheet URL configured'}), 400
+        df_raw = fetch_sheet_as_df(sheet_url)
         df     = process_df(df_raw)
         with SHEET_LOCK:
             DATA_STORE[sid]             = df

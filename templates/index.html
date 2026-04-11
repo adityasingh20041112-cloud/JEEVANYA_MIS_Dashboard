@@ -210,8 +210,8 @@ body{font-family:'Segoe UI',system-ui,sans-serif;background:var(--bg);color:var(
   <div>
     <div class="sl-label" style="margin-bottom:6px">Data Source</div>
     <div class="src-tabs">
-      <button class="src-tab active" id="tabCSV"    onclick="switchTab('csv')">📂 Upload CSV</button>
-      <button class="src-tab"        id="tabSheet"  onclick="switchTab('sheet')">🔗 Live Sheet</button>
+      <button class="src-tab active" id="tabCSV"   onclick="switchTab('csv')">📂 Upload CSV</button>
+      <button class="src-tab"        id="tabSheet" onclick="switchTab('sheet')">📡 Live Dashboard</button>
     </div>
   </div>
 
@@ -225,16 +225,15 @@ body{font-family:'Segoe UI',system-ui,sans-serif;background:var(--bg);color:var(
     </div>
   </div>
 
-  <!-- Sheet panel -->
+  <!-- Live Dashboard panel — URL is managed entirely server-side -->
   <div id="sheetPanel" class="hidden">
     <div class="sheet-panel">
-      <textarea class="sheet-input" id="sheetUrl" rows="2"
-        placeholder="Paste Google Sheets URL here..."></textarea>
-      <button class="sheet-btn" id="connectBtn" onclick="connectSheet()">🔗 Connect Live Sheet</button>
-      <div class="sheet-hint">
-        Make sure sheet is shared as <strong>"Anyone with the link — Viewer"</strong>.<br>
-        Data auto-refreshes every 60 seconds.
+      <div style="background:var(--bg);border:1px solid var(--border);border-radius:8px;padding:12px;text-align:center">
+        <div style="font-size:22px;margin-bottom:6px">📡</div>
+        <div style="font-size:12px;font-weight:600;color:var(--text);margin-bottom:4px">Live CRM Dashboard</div>
+        <div style="font-size:10px;color:var(--text3);line-height:1.5">Connects to the live data source.<br>Auto-refreshes every 60 seconds.</div>
       </div>
+      <button class="sheet-btn" id="connectBtn" onclick="connectSheet()">⚡ Connect &amp; Load Live Data</button>
     </div>
   </div>
 
@@ -271,8 +270,8 @@ body{font-family:'Segoe UI',system-ui,sans-serif;background:var(--bg);color:var(
     <div class="big-icon">📊</div>
     <div class="big-title">Choose a data source to begin</div>
     <div class="big-sub">
-      <strong>📂 Upload CSV</strong> — Export from portal and upload manually.<br><br>
-      <strong>🔗 Live Sheet</strong> — Paste your Google Sheets URL for a live dashboard that auto-refreshes every 60 seconds when new entries are added.
+      <strong>📂 Upload CSV</strong> — Export from your CRM portal and upload manually.<br><br>
+      <strong>📡 Live Dashboard</strong> — One click to connect the live data source. Auto-refreshes every 60 seconds as new leads come in.
     </div>
   </div>
 
@@ -400,18 +399,16 @@ function uploadFiles(files){
   }).catch(()=>{zone.classList.remove('loading');setSrcStatus('❌ Upload failed',true)});
 }
 
-// ── Google Sheet connect ──────────────────────────────────────────────────────
+// ── Live Dashboard connect — URL is server-side only ─────────────────────────
 function connectSheet(){
-  const url=document.getElementById('sheetUrl').value.trim();
-  if(!url){setSrcStatus('Please paste a Google Sheets URL',true);return}
   const btn=document.getElementById('connectBtn');
   btn.disabled=true; btn.textContent='Connecting...';
-  setSrcStatus('Fetching sheet data...');
+  setSrcStatus('Connecting to live data source...');
 
   fetch('/connect_sheet',{method:'POST',headers:{'Content-Type':'application/json'},
-    body:JSON.stringify({url})})
+    body:JSON.stringify({})})
   .then(r=>r.json()).then(data=>{
-    btn.disabled=false; btn.textContent='🔗 Connect Live Sheet';
+    btn.disabled=false; btn.textContent='⚡ Connect & Load Live Data';
     if(data.error){setSrcStatus('❌ '+data.error,true);return}
     setSrcStatus(`✅ ${data.total_rows.toLocaleString()} leads loaded`);
     isLive=true; setLiveUI(true);
