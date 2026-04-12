@@ -112,7 +112,18 @@ def get_daily_trend(df):
     grp['connect_pct']   = (grp['connected']/grp['total']*100).round(1)
     grp['untouched_pct'] = (grp['untouched']/grp['total']*100).round(1)
     grp['conv_pct']      = (grp['converted']/grp['total']*100).round(1)
-    return grp.sort_values('Date').to_dict('records')
+    # Sort chronologically (DD-MM-YYYY format)
+    def parse_date_safe(s):
+        try:
+            from datetime import datetime
+            for fmt in ['%d-%m-%Y','%d/%m/%Y','%Y-%m-%d','%m/%d/%Y']:
+                try: return datetime.strptime(str(s).strip(), fmt)
+                except: pass
+        except: pass
+        return s
+    grp['_sort_key'] = grp['Date'].apply(parse_date_safe)
+    grp = grp.sort_values('_sort_key').drop(columns=['_sort_key'])
+    return grp.to_dict('records')
 
 def get_disposition_breakdown(df):
     grp = df['Latest Disposition'].value_counts().reset_index()
@@ -158,6 +169,19 @@ def get_disease_source_split(df):
     grp = df.groupby(['Disease_Clean','Source']).size().reset_index(name='count')
     return grp.to_dict('records')
 
+def _sort_dates_chrono(dates):
+    """Sort DD-MM-YYYY dates chronologically, not lexicographically."""
+    from datetime import datetime
+    def parse(s):
+        for fmt in ['%d-%m-%Y','%d/%m/%Y','%Y-%m-%d','%m/%d/%Y']:
+            try: return datetime.strptime(str(s).strip(), fmt)
+            except: pass
+        return s
+    try:
+        return sorted(dates, key=parse)
+    except:
+        return sorted(dates)
+
 def get_full_analytics(df):
     return {
         'kpis':         get_kpis(df),
@@ -168,7 +192,7 @@ def get_full_analytics(df):
         'agents':       get_agent_performance(df),
         'funnel':       get_conversion_funnel(df),
         'disease_source': get_disease_source_split(df),
-        'dates':        sorted(df['Date'].unique().tolist()),
+        'dates':        _sort_dates_chrono(df['Date'].unique().tolist()),
         'disease_list': sorted(df['Disease_Clean'].unique().tolist()),
         'agent_list':   sorted(df['Agent Name'].unique().tolist()),
         'source_list':  sorted(df['Source'].unique().tolist()),

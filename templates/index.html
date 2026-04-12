@@ -238,6 +238,7 @@ body{
 
 /* ═══ KPI GRID ═══ */
 @keyframes kpiIn{from{opacity:0;transform:translateY(16px) scale(.95)}to{opacity:1;transform:translateY(0) scale(1)}}
+@keyframes breathe{0%,100%{box-shadow:var(--sh)}50%{box-shadow:0 0 0 5px rgba(44,122,58,.06),0 4px 18px rgba(0,0,0,.07)}}
 @keyframes glowGreen{0%,100%{box-shadow:var(--sh)}50%{box-shadow:0 0 0 4px rgba(44,122,58,.08),0 4px 16px rgba(0,0,0,.08)}}
 @keyframes glowOrange{0%,100%{box-shadow:var(--sh)}50%{box-shadow:0 0 0 4px rgba(232,98,42,.08),0 4px 16px rgba(0,0,0,.08)}}
 @keyframes glowRed{0%,100%{box-shadow:var(--sh)}50%{box-shadow:0 0 0 4px rgba(217,64,64,.08),0 4px 16px rgba(0,0,0,.08)}}
@@ -247,7 +248,7 @@ body{
   background:var(--surface);border:1.5px solid var(--border);border-radius:var(--radius);
   padding:14px 14px 12px;cursor:default;position:relative;overflow:hidden;
   transition:transform .2s ease,box-shadow .2s ease;
-  animation:kpiIn .5s ease both,glowGreen 4s ease-in-out 1s infinite;
+  animation:kpiIn .5s ease both,breathe 4s ease-in-out 1.5s infinite;
 }
 .kcard::before{
   content:'';position:absolute;top:0;right:0;width:40px;height:40px;
@@ -291,7 +292,7 @@ body{
   transition:box-shadow .25s,transform .25s;
   animation:chartIn .6s ease both;
 }
-.cbox:hover{box-shadow:var(--sh2);transform:translateY(-2px)}
+.cbox:hover{box-shadow:var(--sh2);transform:translateY(-3px) scale(1.01)}
 .ctitle-row{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px}
 .ctitle{font-size:11px;font-weight:700;color:var(--text)}
 .cwrap{position:relative;width:100%}
@@ -580,7 +581,7 @@ body{
     <!-- AI Chatbot -->
     <div class="ai-box">
       <div class="ai-header">
-        <div class="ai-title">🤖 AI Analyst <span class="ai-badge">Context-Aware</span></div>
+        <div class="ai-title">🤖 AI Analyst <span id="aiSourceTag" style="font-size:9px;background:var(--green-light);color:var(--green);padding:2px 7px;border-radius:10px;font-weight:700;margin-left:4px;display:none"></span></div>
         <button class="ai-clear-btn" onclick="clearChat()">Clear chat</button>
       </div>
       <div class="ai-body">
@@ -592,7 +593,7 @@ body{
         </div>
         <div class="chat-messages" id="chatMessages"></div>
         <div class="ai-input-row">
-          <input class="ai-input" id="aiQ" placeholder="Ask anything about your data..." onkeydown="if(event.key==='Enter'&&!event.shiftKey){event.preventDefault();sendMsg()}">
+          <input class="ai-input" id="aiQ" placeholder="Ask anything about your data..." onkeydown="if(event.key==='Enter'&&!event.shiftKey){event.preventDefault();sendMsg();}" onkeypress="if(event.key==='Enter'&&!event.shiftKey){event.preventDefault();sendMsg();}">
           <button class="ai-send-btn" id="aiBtn" onclick="sendMsg()">Send ↗</button>
         </div>
       </div>
@@ -727,6 +728,9 @@ function switchTab(tab){
   document.getElementById('tabSheet').classList.toggle('active',tab==='sheet');
   document.getElementById('csvPanel').classList.toggle('hidden',tab==='sheet');
   document.getElementById('sheetPanel').classList.toggle('hidden',tab==='csv');
+  // When switching data source, clear chat history so AI context resets
+  // (only clear if we actually have data loaded from the OTHER source)
+  // Note: don't clear current analytics — user might switch back
 }
 
 // ═══ UPLOAD CSV ══════════════════════════════════════════════════════════════
@@ -755,9 +759,10 @@ function uploadFiles(files){
     zone.classList.add('done');
     setSrcStatus(`✅ ${data.total_rows.toLocaleString()} leads · ${data.files.length} file(s)`);
     isLive=false; setLiveUI(false);
+    const tag=document.getElementById('aiSourceTag');if(tag){tag.textContent='📂 CSV';tag.style.display='inline';}
     currentAnalytics=data.analytics;
     buildSlicers(data.analytics);
-    renderDashboard(data.analytics);
+    renderDashboard(data.analytics, true);
     closeSidebarOnMobile();
   }).catch(()=>{zone.classList.remove('loading');setSrcStatus('❌ Upload failed',true)});
 }
@@ -775,7 +780,7 @@ function connectSheet(){
     isLive=true; setLiveUI(true);
     currentAnalytics=data.analytics;
     buildSlicers(data.analytics);
-    renderDashboard(data.analytics);
+    renderDashboard(data.analytics, true);
     updateLastFetched(data.last_fetched);
     startRefreshCycle();
     closeSidebarOnMobile();
@@ -789,6 +794,9 @@ function setLiveUI(live){
   dot.className=live?'dot-live-sm':'dot-static';
   const mDot=document.getElementById('mobileDataDot');
   if(mDot) mDot.className=live?'dot-live-sm':'dot-static';
+  // Update AI source tag
+  const tag=document.getElementById('aiSourceTag');
+  if(tag){tag.textContent=live?'📡 Live':'📂 CSV';tag.style.display='inline';}
 }
 
 function startRefreshCycle(){
@@ -936,7 +944,7 @@ document.getElementById('exportBtn').addEventListener('click',()=>{
 });
 
 // ═══ RENDER DASHBOARD ════════════════════════════════════════════════════════
-function renderDashboard(a){
+function renderDashboard(a, isNewDataSource){
   document.getElementById('uploadState').classList.add('hidden');
   document.getElementById('dash').classList.remove('hidden');
   const k=a.kpis;
@@ -951,6 +959,11 @@ function renderDashboard(a){
   renderFunnel(a.funnel||[]);
   renderAgentTable(a.agents||[]);
   buildQuickInsights(a);
+  // Clear chat when NEW data source is connected (not on filter/refresh)
+  if(isNewDataSource){
+    chatHistory=[];
+    document.getElementById('chatMessages').innerHTML='';
+  }
 }
 
 // ═══ KPI CARDS ═══════════════════════════════════════════════════════════════
@@ -1100,11 +1113,7 @@ function renderConvBar(dis){
     options:{
       ...chartDefaults,
       indexAxis:'y',
-      plugins:{...chartDefaults.plugins,legend:{display:false},
-        tooltip:{...chartDefaults.plugins.tooltip,callbacks:{
-          title:ctx=>ctx[0].label,
-          label:ctx=>{const d=s[ctx.dataIndex];return [` Conv: ${d.conv_pct}%`,` Converted: ${d.converted} leads`,` Connect: ${d.connect_pct}%`]}
-        }}},
+      plugins:{...chartDefaults.plugins,legend:{display:false}},
       scales:{
         x:{beginAtZero:true,ticks:{font:{size:9},color:'#93918c',callback:v=>v+'%'},grid:{color:'rgba(0,0,0,.04)'}},
         y:{ticks:{font:{size:9},color:'#93918c'},grid:{display:false}}
@@ -1142,11 +1151,7 @@ function renderConnBar(dis){
     options:{
       ...chartDefaults,
       indexAxis:'y',
-      plugins:{...chartDefaults.plugins,legend:{display:false},
-        tooltip:{...chartDefaults.plugins.tooltip,callbacks:{
-          title:ctx=>ctx[0].label,
-          label:ctx=>{const d=s[ctx.dataIndex];return [` Connect: ${d.connect_pct}%`,` Connected: ${d.connected} leads`,` Total: ${d.total} leads`]}
-        }}},
+      plugins:{...chartDefaults.plugins,legend:{display:false}},
       scales:{
         x:{min:0,max:100,ticks:{font:{size:9},color:'#93918c',callback:v=>v+'%'},grid:{color:'rgba(0,0,0,.04)'}},
         y:{ticks:{font:{size:9},color:'#93918c'},grid:{display:false}}
@@ -1196,25 +1201,59 @@ function renderFunnel(funnel){
 }
 
 // ═══ AGENT TABLE ══════════════════════════════════════════════════════════════
+let agentPage=0, allAgents=[];
+const AGENTS_PER_PAGE=10;
+
 function renderAgentTable(agents){
-  if(!agents.length){document.getElementById('agtTableWrap').innerHTML='<div style="color:var(--text3);font-size:11px;padding:16px">No agent data</div>';return}
-  document.getElementById('agtTableWrap').innerHTML=`
-    <table class="agt-table"><thead><tr>
-      <th>Agent</th><th>Leads</th><th>Connected</th><th>Connect%</th>
-      <th>Converted</th><th>Conv%</th><th>Follow-up</th><th>FUp%</th>
-    </tr></thead><tbody>`+agents.map(a=>{
-      const cp=a.conv_pct,cc=a.connect_pct;
-      return `<tr>
-        <td style="font-weight:700;color:var(--text)">${a['Agent Name']}</td>
-        <td>${(a.total||0).toLocaleString()}</td>
-        <td>${a.connected||0}</td>
-        <td><span class="pill ${cc>=50?'pill-g':cc>=35?'pill-a':'pill-r'}">${cc}%</span></td>
-        <td>${a.converted||0}</td>
-        <td><span class="pill ${cp>=5?'pill-g':cp>=2?'pill-a':'pill-r'}">${cp}%</span></td>
-        <td>${a.followup||0}</td>
-        <td>${a.followup_pct}%</td>
-      </tr>`;
-    }).join('')+'</tbody></table>';
+  allAgents=agents;
+  agentPage=0;
+  renderAgentPage();
+}
+
+function renderAgentPage(){
+  const wrap=document.getElementById('agtTableWrap');
+  if(!allAgents.length){wrap.innerHTML='<div style="color:var(--text3);font-size:11px;padding:16px">No agent data</div>';return}
+  const total=allAgents.length;
+  const start=agentPage*AGENTS_PER_PAGE;
+  const slice=allAgents.slice(start,start+AGENTS_PER_PAGE);
+  const totalPages=Math.ceil(total/AGENTS_PER_PAGE);
+
+  wrap.innerHTML=`
+    <div style="max-height:280px;overflow-y:auto;border-radius:var(--radius-sm)">
+      <table class="agt-table">
+        <thead><tr>
+          <th>#</th><th>Agent</th><th>Leads</th><th>Connected</th><th>Connect%</th>
+          <th>Converted</th><th>Conv%</th><th>Follow-up</th><th>FUp%</th>
+        </tr></thead>
+        <tbody>`+slice.map((a,i)=>{
+          const cp=a.conv_pct,cc=a.connect_pct,rank=start+i+1;
+          const medal=rank===1?'🥇':rank===2?'🥈':rank===3?'🥉':'';
+          return `<tr>
+            <td style="color:var(--text3);font-size:10px">${medal||rank}</td>
+            <td style="font-weight:700;color:var(--text)">${a['Agent Name']}</td>
+            <td>${(a.total||0).toLocaleString()}</td>
+            <td>${a.connected||0}</td>
+            <td><span class="pill ${cc>=50?'pill-g':cc>=35?'pill-a':'pill-r'}">${cc}%</span></td>
+            <td>${a.converted||0}</td>
+            <td><span class="pill ${cp>=5?'pill-g':cp>=2?'pill-a':'pill-r'}">${cp}%</span></td>
+            <td>${a.followup||0}</td>
+            <td>${a.followup_pct}%</td>
+          </tr>`;
+        }).join('')+`</tbody>
+      </table>
+    </div>
+    <div style="display:flex;align-items:center;justify-content:space-between;padding:8px 4px 2px;font-size:10px;color:var(--text3)">
+      <span>Showing ${start+1}–${Math.min(start+AGENTS_PER_PAGE,total)} of ${total} agents</span>
+      <div style="display:flex;gap:6px">
+        <button onclick="agentPage=Math.max(0,agentPage-1);renderAgentPage()" 
+          style="padding:4px 10px;font-size:10px;font-weight:600;border:1.5px solid var(--border2);border-radius:5px;background:var(--surface2);color:var(--text2);cursor:pointer"
+          ${agentPage===0?'disabled style="opacity:.4;cursor:not-allowed"':''}>← Prev</button>
+        <span style="padding:4px 8px;font-size:10px;font-weight:600;color:var(--text)">${agentPage+1}/${totalPages}</span>
+        <button onclick="agentPage=Math.min(Math.ceil(allAgents.length/AGENTS_PER_PAGE)-1,agentPage+1);renderAgentPage()"
+          style="padding:4px 10px;font-size:10px;font-weight:600;border:1.5px solid var(--border2);border-radius:5px;background:var(--surface2);color:var(--text2);cursor:pointer"
+          ${agentPage>=totalPages-1?'disabled style="opacity:.4;cursor:not-allowed"':''}>Next →</button>
+      </div>
+    </div>`;
 }
 
 // ═══ QUICK INSIGHTS ═══════════════════════════════════════════════════════════
@@ -1283,33 +1322,48 @@ function sendMsg(presetQ){
   const input=document.getElementById('aiQ');
   const q=(presetQ||input.value).trim();
   if(!q)return;
-  if(!currentAnalytics){alert('Please load data first');return}
+  if(!currentAnalytics){
+    addMessage('ai','Please load data first — connect the Live Dashboard or upload a CSV.');
+    return;
+  }
 
   input.value='';
   addMessage('user',q);
+  // Track in history BEFORE the push so we can send context without current question
+  const historyToSend=[...chatHistory];
   chatHistory.push({role:'user',content:q});
 
   const btn=document.getElementById('aiBtn');
-  btn.disabled=true; btn.textContent='...';
+  btn.disabled=true; btn.innerHTML='<span class="spinner"></span>';
   const typingEl=addMessage('ai','',true);
+
+  // Determine data source label for AI context
+  const sourceLabel=isLive?'Live CRM Dashboard (Google Sheets)':'CSV Upload';
 
   fetch('/insights',{
     method:'POST',
     headers:{'Content-Type':'application/json'},
-    body:JSON.stringify({analytics:currentAnalytics,question:q,history:chatHistory.slice(0,-1)})
+    body:JSON.stringify({
+      analytics:currentAnalytics,
+      question:q,
+      history:historyToSend,
+      source_label:sourceLabel
+    })
   }).then(r=>r.json()).then(d=>{
-    btn.disabled=false; btn.textContent='Send ↗';
+    btn.disabled=false; btn.innerHTML='Send ↗';
     typingEl.remove();
     if(d.error){
       addMessage('ai','⚠ '+d.error);
+      chatHistory.pop();  // remove failed user message
     } else {
       addMessage('ai',d.insights);
       chatHistory.push({role:'assistant',content:d.insights});
     }
   }).catch(()=>{
-    btn.disabled=false; btn.textContent='Send ↗';
+    btn.disabled=false; btn.innerHTML='Send ↗';
     typingEl.remove();
-    addMessage('ai','⚠ Failed to connect to AI service.');
+    addMessage('ai','⚠ Failed to connect to AI service. Check your internet connection.');
+    chatHistory.pop();
   });
 }
 

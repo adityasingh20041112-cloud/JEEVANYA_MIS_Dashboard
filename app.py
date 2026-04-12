@@ -179,17 +179,23 @@ def filter_data():
 
 @app.route('/insights', methods=['POST'])
 def get_insights():
-    sid = session.get('sid')
-    if not sid or sid not in DATA_STORE:
-        return jsonify({'error': 'No data loaded'}), 400
     api_key = os.getenv('GROQ_API_KEY')
     if not api_key:
         return jsonify({'error': 'GROQ_API_KEY not set in .env file'}), 400
 
     body         = request.get_json() or {}
     question     = body.get('question', '').strip()
-    analytics    = body.get('analytics') or get_full_analytics(DATA_STORE[sid])
     chat_history = body.get('history', [])
+    source_label = body.get('source_label', 'CRM Data')  # 'Live Dashboard' or 'CSV Upload'
+
+    # Use analytics from request body (frontend always sends it)
+    # Fall back to session data only if body analytics missing
+    analytics = body.get('analytics')
+    if not analytics:
+        sid = session.get('sid')
+        if not sid or sid not in DATA_STORE:
+            return jsonify({'error': 'No data loaded — please connect a data source first'}), 400
+        analytics = get_full_analytics(DATA_STORE[sid])
 
     kpi   = analytics.get('kpis', {})
     dis   = analytics.get('disease', [])
@@ -221,17 +227,19 @@ BEST: disease={best_dis.get('Disease_Clean','N/A')}({best_dis.get('conv_pct',0)}
 ZERO-CONV AGENTS: {', '.join([a['Agent Name'] for a in zero_agts]) or 'None'}
 WORST DAY: {low_day.get('Date','N/A')} ({low_day.get('connect_pct',0)}% connect)"""
 
-    sys_prompt = f"""You are the MIS analyst AI for Jeevanya Ayurveda — a real colleague who knows the data deeply.
+    sys_prompt = f"""You are Aditya's personal MIS analyst at Jeevanya Ayurveda. You have full access to the {source_label} data below.
 
 RULES:
-1. Use ONLY exact numbers from the data below — never guess
-2. Talk naturally and conversationally, like a smart teammate
-3. Be specific: name agents, diseases, exact percentages
-4. Keep responses focused and under 180 words
-5. If a question can't be answered from data, say so clearly
-6. Remember what was discussed earlier in the conversation
+1. ALWAYS start your first reply (and only first) with "Hi Aditya," — never repeat it in follow-ups
+2. Use ONLY exact numbers from the data — never guess or hallucinate
+3. Speak like a sharp, friendly colleague — conversational, direct, actionable
+4. Be specific: name agents, diseases, percentages, counts
+5. Keep responses focused — max 200 words
+6. Build on previous conversation — reference earlier points when relevant
+7. If data doesn't answer the question, say so honestly
+8. End with one concrete next action when relevant
 
-DATA:
+DATA SOURCE: {source_label}
 {data_context}"""
 
     messages = [{'role': 'system', 'content': sys_prompt}]
