@@ -129,7 +129,15 @@ body{
   background:var(--green-light);border:1.5px solid #b8dfc0;border-radius:var(--radius-sm);padding:8px 10px;
 }
 .live-badge{display:flex;align-items:center;gap:5px;font-size:11px;font-weight:700;color:var(--green)}
-.live-dot{width:7px;height:7px;border-radius:50%;background:var(--green2);animation:livePulse 1.5s infinite}
+.live-dot{width:8px;height:8px;border-radius:50%;background:var(--green2);
+  animation:livePulse 1.5s infinite;
+  box-shadow:0 0 0 0 rgba(56,163,73,.4);
+  animation:livePulse 1.5s infinite, liveRing 2s ease-out infinite;}
+@keyframes liveRing{
+  0%{box-shadow:0 0 0 0 rgba(56,163,73,.5)}
+  70%{box-shadow:0 0 0 8px rgba(56,163,73,0)}
+  100%{box-shadow:0 0 0 0 rgba(56,163,73,0)}
+}
 @keyframes livePulse{0%,100%{opacity:1;transform:scale(1)}50%{opacity:.4;transform:scale(1.5)}}
 .live-meta{font-size:9px;color:var(--text3);margin-top:2px}
 .refresh-btn{
@@ -184,7 +192,9 @@ body{
 .btn-export:hover{background:var(--orange);color:#fff;border-color:var(--orange)}
 
 /* ═══ MAIN ═══ */
-.main{flex:1;padding:20px 22px;overflow-x:hidden;min-width:0}
+.main{flex:1;padding:20px 22px;overflow-x:hidden;min-width:0;
+  background-image:radial-gradient(circle,rgba(44,122,58,.04) 1px,transparent 1px);
+  background-size:24px 24px;}
 
 /* ═══ MOBILE HEADER ═══ */
 .mobile-header{
@@ -207,11 +217,14 @@ body{
 .topbar{display:flex;align-items:flex-start;justify-content:space-between;margin-bottom:18px;flex-wrap:wrap;gap:10px}
 .topbar-title{
   font-size:18px;font-weight:800;color:var(--text);
-  background:linear-gradient(135deg,var(--green),var(--green2));
+  background:linear-gradient(135deg,var(--green) 0%,var(--green2) 50%,var(--orange) 100%);
   -webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;
   letter-spacing:-.01em;
 }
 .topbar-meta{font-size:11px;color:var(--text3);margin-top:2px}
+.topbar{position:relative}
+.topbar::after{content:'';position:absolute;bottom:-10px;left:0;right:0;height:1px;
+  background:linear-gradient(90deg,transparent,var(--border),transparent)}
 .topbar-right{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
 .data-badge{
   display:flex;align-items:center;gap:6px;font-size:11px;font-weight:600;color:var(--text2);
@@ -226,6 +239,8 @@ body{
 }
 
 /* ═══ EMPTY STATE ═══ */
+#dash{animation:dashFadeIn .5s ease both}
+@keyframes dashFadeIn{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
 #uploadState{
   display:flex;flex-direction:column;align-items:center;justify-content:center;
   min-height:70vh;text-align:center;gap:12px;
@@ -255,7 +270,15 @@ body{
   border-radius:0 var(--radius) 0 100%;
   opacity:.06;transition:opacity .3s;
 }
-.kcard:hover{transform:translateY(-3px) scale(1.02);z-index:2}
+.kcard::after{
+  content:'';position:absolute;top:0;left:0;right:0;height:2px;
+  background:linear-gradient(90deg,transparent,rgba(44,122,58,.2),transparent);
+  border-radius:var(--radius) var(--radius) 0 0;
+  opacity:0;transition:opacity .3s;
+}
+.kcard:hover::before{opacity:.18}
+.kcard:hover::after{opacity:1}
+.kcard:hover{transform:translateY(-5px) scale(1.025);z-index:2;box-shadow:0 8px 30px rgba(0,0,0,.12)!important}
 .kcard.green{border-left:3px solid var(--green2);animation:kpiIn .5s ease both,glowGreen 4s ease-in-out 1s infinite}
 .kcard.green::before{background:var(--green2)}
 .kcard.orange{border-left:3px solid var(--orange);animation:kpiIn .5s ease both,glowOrange 4s ease-in-out 1s infinite}
@@ -267,8 +290,10 @@ body{
 .kcard.purple{border-left:3px solid var(--purple)}
 .kcard.purple::before{background:var(--purple)}
 .klabel{font-size:9px;color:var(--text3);font-weight:700;text-transform:uppercase;letter-spacing:.07em;margin-bottom:4px}
-.kval{font-size:23px;font-weight:800;color:var(--text);line-height:1;letter-spacing:-.01em}
+.kval{font-size:23px;font-weight:800;color:var(--text);line-height:1;letter-spacing:-.01em;transition:color .2s}
 .ksub{font-size:10px;color:var(--text2);margin-top:4px}
+.kcard-bar{position:absolute;bottom:0;left:0;right:0;height:3px;border-radius:0 0 var(--radius) var(--radius);opacity:.35;transition:opacity .3s,height .3s}
+.kcard:hover .kcard-bar{opacity:.65;height:4px}
 .kbadge{display:inline-block;font-size:9px;padding:2px 7px;border-radius:20px;margin-top:6px;font-weight:700;letter-spacing:.01em}
 .bg-red{background:#fef2f2;color:#991b1b}
 .bg-green{background:var(--green-light);color:#1a5c24}
@@ -285,14 +310,15 @@ body{
 .row2{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:12px}
 .row3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:12px;margin-bottom:12px}
 
-@keyframes chartIn{from{opacity:0;transform:translateY(10px) scale(.98)}to{opacity:1;transform:none}}
+@keyframes chartIn{from{opacity:0;transform:translateY(12px) scale(.97)}to{opacity:1;transform:none}}
+@keyframes slideInLeft{from{opacity:0;transform:translateX(-16px)}to{opacity:1;transform:none}}
 .cbox{
   background:var(--surface);border:1.5px solid var(--border);border-radius:var(--radius);
   padding:14px;box-shadow:var(--sh);
   transition:box-shadow .25s,transform .25s;
   animation:chartIn .6s ease both;
 }
-.cbox:hover{box-shadow:var(--sh2);transform:translateY(-3px) scale(1.01)}
+.cbox:hover{box-shadow:0 8px 32px rgba(0,0,0,.11);transform:translateY(-4px) scale(1.008)}
 .ctitle-row{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px}
 .ctitle{font-size:11px;font-weight:700;color:var(--text)}
 .cwrap{position:relative;width:100%}
@@ -304,13 +330,14 @@ body{
   background:var(--surface2);border:1.5px solid var(--border2);border-radius:5px;
   cursor:pointer;color:var(--text2);transition:all .15s;line-height:1;
 }
-.zoom-btn:hover{background:var(--green);color:#fff;border-color:var(--green)}
+.zoom-btn:hover,.zoom-btn.active-zoom{background:var(--green);color:#fff;border-color:var(--green)}
 
 /* ═══ AI CHATBOT ═══ */
 .ai-box{background:var(--surface);border:1.5px solid var(--border);border-radius:var(--radius);margin-bottom:16px;box-shadow:var(--sh);overflow:hidden}
 .ai-header{
   display:flex;align-items:center;justify-content:space-between;
-  padding:12px 16px;background:linear-gradient(135deg,#f8faf8,var(--surface));
+  padding:12px 16px;
+  background:linear-gradient(135deg,rgba(44,122,58,.04) 0%,rgba(232,98,42,.02) 100%);
   border-bottom:1px solid var(--border);
 }
 .ai-title{font-size:12px;font-weight:700;color:var(--text);display:flex;align-items:center;gap:6px}
@@ -406,6 +433,20 @@ body{
 /* ═══ SPINNER ═══ */
 .spinner{display:inline-block;width:12px;height:12px;border:2px solid rgba(255,255,255,.3);border-top-color:#fff;border-radius:50%;animation:spin .7s linear infinite}
 @keyframes spin{to{transform:rotate(360deg)}}
+/* Stat counter shimmer */
+@keyframes shimmer{0%{background-position:-200% center}100%{background-position:200% center}}
+.kcard:hover .kval{
+  background:linear-gradient(90deg,var(--text) 0%,var(--green) 50%,var(--text) 100%);
+  background-size:200% auto;
+  -webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;
+  animation:shimmer 1.5s linear;
+}
+/* Section header accent */
+.sec-hdr{position:relative;overflow:hidden}
+.sec-hdr::after{content:'';position:absolute;bottom:0;left:0;width:50px;height:2px;
+  background:linear-gradient(90deg,var(--green),var(--orange));border-radius:2px;
+  transition:width .4s ease;}
+.sec-hdr:hover::after{width:120px;}
 .hidden{display:none!important}
 
 /* ═══ MOBILE RESPONSIVE ═══ */
@@ -581,7 +622,7 @@ body{
     <!-- AI Chatbot -->
     <div class="ai-box">
       <div class="ai-header">
-        <div class="ai-title">🤖 AI Analyst <span id="aiSourceTag" style="font-size:9px;background:var(--green-light);color:var(--green);padding:2px 7px;border-radius:10px;font-weight:700;margin-left:4px;display:none"></span></div>
+        <div class="ai-title">🤖 AI Assistant <span id="aiSourceTag" style="font-size:9px;background:var(--green-light);color:var(--green);padding:2px 7px;border-radius:10px;font-weight:700;margin-left:4px;display:none"></span></div>
         <button class="ai-clear-btn" onclick="clearChat()">Clear chat</button>
       </div>
       <div class="ai-body">
@@ -612,9 +653,9 @@ body{
         <div class="ctitle-row">
           <div class="ctitle" id="dailyChartTitle">Daily Lead Volume &amp; Connect Trend</div>
           <div class="zoom-controls">
-            <button class="zoom-btn" onclick="zoomDaily(-1)" title="Zoom in">−</button>
-            <button class="zoom-btn" onclick="zoomDaily(1)" title="Zoom out">+</button>
-            <button class="zoom-btn" onclick="zoomDaily(0)" title="Reset">⊙</button>
+            <button class="zoom-btn" onclick="setDailyRange(7)" id="zBtn7">7D</button>
+            <button class="zoom-btn active-zoom" onclick="setDailyRange(30)" id="zBtn30">30D</button>
+            <button class="zoom-btn" onclick="setDailyRange(0)" id="zBtnAll">All</button>
           </div>
         </div>
         <div class="cwrap" style="height:230px"><canvas id="cDaily"></canvas></div>
@@ -673,7 +714,7 @@ body{
 let currentAnalytics=null, charts={}, allInsights=[], insightPage=0;
 let activeTab='sheet', isLive=false, refreshTimer=null, countdownTimer=null;
 let nextRefreshIn=1800;
-let dailyData=[], dailyZoomStart=0, dailyZoomWindow=30;
+let dailyData=[];
 let chatHistory=[];  // [{role:'user'|'assistant', content:'...'}]
 const ACTIVE={dates:[],diseases:[],agents:[],sources:[]};
 let allDates=[];  // sorted list of all dates for date range filter
@@ -978,12 +1019,14 @@ function renderKPIs(k){
     {l:'Not Interested',       v:`${k.not_int_rate}%`,                    s:`${k.not_interested||0} rejections`,                          type:'orange', badge:'Rejection signal',                             bt:'bg-orange'},
     {l:'Duplicates',           v:(k.duplicates||0).toLocaleString(),     s:`${k.duplicates||0} duplicate leads found`,                    type:'purple', badge:k.duplicates>0?'Review & clean':'Clean ✓',     bt:k.duplicates>0?'bg-orange':'bg-green'},
   ];
+  const barColors={green:'var(--green2)',orange:'var(--orange)',red:'var(--red)',blue:'var(--sky)',purple:'var(--purple)'};
   document.getElementById('kpiGrid').innerHTML=cards.map((c,i)=>`
     <div class="kcard ${c.type}" style="animation-delay:${i*.05}s">
       <div class="klabel">${c.l}</div>
       <div class="kval">${c.v}</div>
       <div class="ksub">${c.s}</div>
       ${c.badge?`<span class="kbadge ${c.bt}">${c.badge}</span>`:''}
+      <div class="kcard-bar" style="background:${barColors[c.type]||'var(--sky)'}"></div>
     </div>`).join('');
 }
 
@@ -993,7 +1036,6 @@ function dc(id){if(charts[id]){charts[id].destroy();delete charts[id]}}
 function renderCharts(a){
   renderDiseaseBar(a.disease||[]);
   dailyData=a.daily||[];
-  dailyZoomStart=Math.max(0,dailyData.length-dailyZoomWindow);
   renderDaily(a.single_date);
   renderConvBar(a.disease||[]);
   renderDispPie(a.dispositions||[]);
@@ -1042,11 +1084,24 @@ function renderDiseaseBar(dis){
   });
 }
 
-// Daily chart with zoom
+// Daily chart — range-based: 7D, 30D, All
+let currentDailyRange=30;
+
+function setDailyRange(days){
+  currentDailyRange=days;
+  // Update button styles
+  ['7','30','All'].forEach(k=>{
+    const btn=document.getElementById('zBtn'+(k==='All'?'All':k));
+    if(btn) btn.classList.toggle('active-zoom', String(days)===String(k==='All'?0:k));
+  });
+  renderDaily(false);
+}
+
 function renderDaily(singleDate){
   dc('daily');
   if(!dailyData.length)return;
   const title=document.getElementById('dailyChartTitle');
+
   if(singleDate){
     title.textContent='Lead breakdown — '+dailyData[0].Date;
     const d=dailyData[0];
@@ -1056,50 +1111,127 @@ function renderDaily(singleDate){
         datasets:[{data:[d.total,d.connected,d.untouched,d.ringing],
           backgroundColor:['rgba(44,122,58,.65)','rgba(56,163,73,.65)','rgba(217,64,64,.65)','rgba(196,122,26,.65)'],borderRadius:5}]},
       options:{
-        ...chartDefaults,
-        plugins:{...chartDefaults.plugins,legend:{display:false},
-          tooltip:{...chartDefaults.plugins.tooltip,callbacks:{label:ctx=>` ${ctx.label}: ${ctx.parsed.y.toLocaleString()}`}}},
+        responsive:true,maintainAspectRatio:false,animation:{duration:700},
+        plugins:{legend:{display:false},tooltip:{mode:'nearest',intersect:true,
+          backgroundColor:'rgba(28,28,26,.92)',titleColor:'#fff',bodyColor:'rgba(255,255,255,.85)',
+          cornerRadius:8,padding:10,
+          callbacks:{label:ctx=>` ${ctx.label}: ${ctx.parsed.y.toLocaleString()}`}}},
         scales:{x:{ticks:{font:{size:10},color:'#93918c'},grid:{display:false}},
           y:{beginAtZero:true,ticks:{font:{size:9},color:'#93918c'},grid:{color:'rgba(0,0,0,.04)'},afterDataLimits:s=>{s.max=s.max*1.15}}}
       }
     });
     return;
   }
-  title.textContent='Daily Lead Volume & Connect Trend';
-  const slice=dailyData.slice(dailyZoomStart, dailyZoomStart+dailyZoomWindow);
+
+  // Slice from the END (most recent dates) based on range
+  const slice = currentDailyRange===0
+    ? dailyData
+    : dailyData.slice(-Math.min(currentDailyRange, dailyData.length));
+
+  const rangeLabel = currentDailyRange===0 ? 'All Time'
+    : currentDailyRange===7 ? 'Last 7 Days' : 'Last 30 Days';
+  title.textContent=`Daily Lead Volume & Connect Trend — ${rangeLabel}`;
+
+  // Smart tick limit based on data size
+  const maxTicks = slice.length<=7?slice.length:slice.length<=30?10:14;
+
   charts.daily=new Chart(document.getElementById('cDaily'),{
-    type:'line',
+    type:'bar',
     data:{
       labels:slice.map(d=>d.Date),
       datasets:[
-        {label:'Total Leads',data:slice.map(d=>d.total),borderColor:'rgba(44,122,58,.9)',backgroundColor:'rgba(44,122,58,.08)',tension:.4,fill:true,pointRadius:3,pointHoverRadius:6,yAxisID:'y',borderWidth:2},
-        {label:'Connect %', data:slice.map(d=>d.connect_pct),borderColor:'rgba(232,98,42,.9)',backgroundColor:'transparent',tension:.4,fill:false,pointRadius:2,pointHoverRadius:5,yAxisID:'y2',borderWidth:2,borderDash:[6,3]},
-        {label:'Untouched %',data:slice.map(d=>d.untouched_pct),borderColor:'rgba(217,64,64,.7)',backgroundColor:'transparent',tension:.4,fill:false,pointRadius:1,pointHoverRadius:4,yAxisID:'y2',borderWidth:1.5,borderDash:[3,3]}
+        {
+          label:'Total Leads',
+          data:slice.map(d=>d.total),
+          backgroundColor:'rgba(44,122,58,.5)',
+          borderColor:'rgba(44,122,58,.8)',
+          borderWidth:1,
+          borderRadius:3,
+          yAxisID:'y',
+          order:2
+        },
+        {
+          label:'Connect %',
+          data:slice.map(d=>d.connect_pct),
+          type:'line',
+          borderColor:'rgba(232,98,42,.9)',
+          backgroundColor:'transparent',
+          tension:.4,
+          fill:false,
+          pointRadius:slice.length>30?1:3,
+          pointHoverRadius:6,
+          yAxisID:'y2',
+          borderWidth:2,
+          borderDash:[],
+          order:1
+        },
+        {
+          label:'Untouched %',
+          data:slice.map(d=>d.untouched_pct),
+          type:'line',
+          borderColor:'rgba(217,64,64,.7)',
+          backgroundColor:'transparent',
+          tension:.4,
+          fill:false,
+          pointRadius:0,
+          pointHoverRadius:4,
+          yAxisID:'y2',
+          borderWidth:1.5,
+          borderDash:[4,4],
+          order:1
+        }
       ]
     },
     options:{
-      ...chartDefaults,
+      responsive:true,
+      maintainAspectRatio:false,
+      animation:{duration:600,easing:'easeOutQuart'},
+      interaction:{mode:'index',intersect:false},
       plugins:{
-        ...chartDefaults.plugins,
-        tooltip:{...chartDefaults.plugins.tooltip,mode:'index',intersect:false}
+        legend:{
+          position:'top',
+          labels:{font:{size:10},boxWidth:10,padding:8,usePointStyle:true}
+        },
+        tooltip:{
+          mode:'index',
+          intersect:false,
+          backgroundColor:'rgba(28,28,26,.92)',
+          titleColor:'#fff',
+          bodyColor:'rgba(255,255,255,.85)',
+          borderColor:'rgba(255,255,255,.1)',
+          borderWidth:1,
+          cornerRadius:8,
+          padding:10,
+          callbacks:{
+            title:ctx=>ctx[0].label,
+            label:ctx=>{
+              const v=ctx.parsed.y;
+              if(ctx.dataset.yAxisID==='y2') return ` ${ctx.dataset.label}: ${v}%`;
+              return ` ${ctx.dataset.label}: ${v.toLocaleString()}`;
+            }
+          }
+        }
       },
       scales:{
-        x:{ticks:{font:{size:8},maxRotation:30,autoSkip:true,maxTicksLimit:8,color:'#93918c'},grid:{color:'rgba(0,0,0,.03)'}},
-        y:{position:'left',beginAtZero:true,ticks:{font:{size:9},color:'#93918c'},grid:{color:'rgba(0,0,0,.04)'}},
-        y2:{position:'right',beginAtZero:true,min:0,max:100,ticks:{font:{size:9},color:'#93918c',callback:v=>v+'%'},grid:{drawOnChartArea:false}}
+        x:{
+          ticks:{font:{size:9},maxRotation:35,autoSkip:true,maxTicksLimit:maxTicks,color:'#93918c'},
+          grid:{color:'rgba(0,0,0,.03)'}
+        },
+        y:{
+          position:'left',beginAtZero:true,
+          ticks:{font:{size:9},color:'#93918c'},
+          grid:{color:'rgba(0,0,0,.04)'},
+          title:{display:true,text:'Leads',font:{size:9},color:'#93918c'}
+        },
+        y2:{
+          position:'right',beginAtZero:true,min:0,max:100,
+          ticks:{font:{size:9},color:'#93918c',callback:v=>v+'%'},
+          grid:{drawOnChartArea:false},
+          title:{display:true,text:'%',font:{size:9},color:'#93918c'}
+        }
       }
     }
   });
-}
-
-// Zoom daily chart
-function zoomDaily(dir){
-  if(!dailyData.length||dailyData.length<=1) return;
-  if(dir===0){dailyZoomWindow=30;dailyZoomStart=Math.max(0,dailyData.length-30);}
-  else if(dir<0){dailyZoomWindow=Math.max(7,dailyZoomWindow-7);}
-  else{dailyZoomWindow=Math.min(dailyData.length,dailyZoomWindow+7);}
-  dailyZoomStart=Math.max(0,Math.min(dailyData.length-dailyZoomWindow,dailyZoomStart));
-  renderDaily(false);
 }
 
 function renderConvBar(dis){
@@ -1111,9 +1243,34 @@ function renderConvBar(dis){
       datasets:[{label:'Conv %',data:s.map(d=>d.conv_pct),borderRadius:4,borderSkipped:false,
         backgroundColor:s.map(d=>d.conv_pct>=4?'rgba(44,122,58,.7)':d.conv_pct>=2?'rgba(232,98,42,.7)':'rgba(217,64,64,.65)')}]},
     options:{
-      ...chartDefaults,
+      responsive:true,maintainAspectRatio:false,
+      animation:{duration:700,easing:'easeOutQuart'},
       indexAxis:'y',
-      plugins:{...chartDefaults.plugins,legend:{display:false}},
+      plugins:{
+        legend:{display:false},
+        tooltip:{
+          mode:'nearest',
+          intersect:true,
+          backgroundColor:'rgba(28,28,26,.92)',
+          titleColor:'#fff',
+          bodyColor:'rgba(255,255,255,.85)',
+          borderColor:'rgba(255,255,255,.1)',
+          borderWidth:1,
+          cornerRadius:8,
+          padding:10,
+          callbacks:{
+            title:ctx=>s[ctx[0].dataIndex].Disease_Clean,
+            label:ctx=>{
+              const d=s[ctx[0].dataIndex];
+              return [
+                ` Conversion: ${d.conv_pct}%`,
+                ` Converted: ${d.converted} leads`,
+                ` Total: ${d.total} leads`
+              ];
+            }
+          }
+        }
+      },
       scales:{
         x:{beginAtZero:true,ticks:{font:{size:9},color:'#93918c',callback:v=>v+'%'},grid:{color:'rgba(0,0,0,.04)'}},
         y:{ticks:{font:{size:9},color:'#93918c'},grid:{display:false}}
@@ -1127,14 +1284,53 @@ function renderDispPie(disps){
   const top=disps.slice(0,12);
   charts.dispPie=new Chart(document.getElementById('cDispPie'),{
     type:'doughnut',
-    data:{labels:top.map(d=>`${d.disposition} (${d.count})`),
-      datasets:[{data:top.map(d=>d.count),backgroundColor:COLORS,borderWidth:2,borderColor:'#fff',hoverOffset:6}]},
+    data:{
+      labels:top.map(d=>d.disposition),
+      datasets:[{data:top.map(d=>d.count),backgroundColor:COLORS,borderWidth:2,borderColor:'#fff',hoverOffset:8}]
+    },
     options:{
-      ...chartDefaults,cutout:'48%',
+      responsive:true,
+      maintainAspectRatio:false,
+      cutout:'48%',
+      animation:{animateRotate:true,duration:700},
       plugins:{
-        ...chartDefaults.plugins,
-        legend:{position:'right',labels:{font:{size:8},boxWidth:8,padding:4,usePointStyle:true}},
-        tooltip:{...chartDefaults.plugins.tooltip,callbacks:{label:ctx=>` ${ctx.label}: ${top[ctx.dataIndex].pct}%`}}
+        legend:{
+          position:'right',
+          labels:{font:{size:8},boxWidth:8,padding:4,usePointStyle:true,
+            generateLabels:chart=>{
+              const data=chart.data;
+              return data.labels.map((label,i)=>({
+                text:`${label} (${top[i].count})`,
+                fillStyle:COLORS[i%COLORS.length],
+                strokeStyle:'#fff',
+                lineWidth:2,
+                hidden:false,
+                index:i
+              }));
+            }
+          }
+        },
+        tooltip:{
+          mode:'nearest',
+          intersect:true,
+          backgroundColor:'rgba(28,28,26,.92)',
+          titleColor:'#fff',
+          bodyColor:'rgba(255,255,255,.85)',
+          borderColor:'rgba(255,255,255,.1)',
+          borderWidth:1,
+          cornerRadius:8,
+          padding:10,
+          callbacks:{
+            title:ctx=>{
+              const i=ctx[0].dataIndex;
+              return top[i].disposition;
+            },
+            label:ctx=>{
+              const i=ctx.dataIndex;
+              return [` Count: ${top[i].count.toLocaleString()}`,` Share: ${top[i].pct}%`];
+            }
+          }
+        }
       }
     }
   });
@@ -1149,9 +1345,34 @@ function renderConnBar(dis){
       datasets:[{label:'Connect %',data:s.map(d=>d.connect_pct),borderRadius:4,borderSkipped:false,
         backgroundColor:s.map(d=>d.connect_pct>=50?'rgba(44,122,58,.7)':d.connect_pct>=35?'rgba(232,98,42,.7)':'rgba(217,64,64,.65)')}]},
     options:{
-      ...chartDefaults,
+      responsive:true,maintainAspectRatio:false,
+      animation:{duration:700,easing:'easeOutQuart'},
       indexAxis:'y',
-      plugins:{...chartDefaults.plugins,legend:{display:false}},
+      plugins:{
+        legend:{display:false},
+        tooltip:{
+          mode:'nearest',
+          intersect:true,
+          backgroundColor:'rgba(28,28,26,.92)',
+          titleColor:'#fff',
+          bodyColor:'rgba(255,255,255,.85)',
+          borderColor:'rgba(255,255,255,.1)',
+          borderWidth:1,
+          cornerRadius:8,
+          padding:10,
+          callbacks:{
+            title:ctx=>s[ctx[0].dataIndex].Disease_Clean,
+            label:ctx=>{
+              const d=s[ctx[0].dataIndex];
+              return [
+                ` Connect: ${d.connect_pct}%`,
+                ` Connected: ${d.connected} leads`,
+                ` Total: ${d.total} leads`
+              ];
+            }
+          }
+        }
+      },
       scales:{
         x:{min:0,max:100,ticks:{font:{size:9},color:'#93918c',callback:v=>v+'%'},grid:{color:'rgba(0,0,0,.04)'}},
         y:{ticks:{font:{size:9},color:'#93918c'},grid:{display:false}}
@@ -1201,36 +1422,38 @@ function renderFunnel(funnel){
 }
 
 // ═══ AGENT TABLE ══════════════════════════════════════════════════════════════
-let agentPage=0, allAgents=[];
-const AGENTS_PER_PAGE=10;
-
 function renderAgentTable(agents){
-  allAgents=agents;
-  agentPage=0;
-  renderAgentPage();
-}
-
-function renderAgentPage(){
   const wrap=document.getElementById('agtTableWrap');
-  if(!allAgents.length){wrap.innerHTML='<div style="color:var(--text3);font-size:11px;padding:16px">No agent data</div>';return}
-  const total=allAgents.length;
-  const start=agentPage*AGENTS_PER_PAGE;
-  const slice=allAgents.slice(start,start+AGENTS_PER_PAGE);
-  const totalPages=Math.ceil(total/AGENTS_PER_PAGE);
-
+  if(!agents.length){
+    wrap.innerHTML='<div style="color:var(--text3);font-size:11px;padding:16px">No agent data</div>';
+    return;
+  }
+  const total=agents.length;
   wrap.innerHTML=`
-    <div style="max-height:280px;overflow-y:auto;border-radius:var(--radius-sm)">
-      <table class="agt-table">
+    <div style="font-size:10px;color:var(--text3);padding:0 4px 6px;display:flex;justify-content:space-between;align-items:center">
+      <span>${total} agents · sorted by conversion rate</span>
+      <span style="color:var(--green);font-weight:600">🥇 Top 3 highlighted</span>
+    </div>
+    <div style="max-height:320px;overflow-y:auto;border-radius:var(--radius-sm);border:1px solid var(--border)">
+      <table class="agt-table agt-sticky">
         <thead><tr>
-          <th>#</th><th>Agent</th><th>Leads</th><th>Connected</th><th>Connect%</th>
-          <th>Converted</th><th>Conv%</th><th>Follow-up</th><th>FUp%</th>
+          <th style="position:sticky;top:0;z-index:2;background:var(--surface2)">#</th>
+          <th style="position:sticky;top:0;z-index:2;background:var(--surface2)">Agent</th>
+          <th style="position:sticky;top:0;z-index:2;background:var(--surface2)">Leads</th>
+          <th style="position:sticky;top:0;z-index:2;background:var(--surface2)">Connected</th>
+          <th style="position:sticky;top:0;z-index:2;background:var(--surface2)">Connect%</th>
+          <th style="position:sticky;top:0;z-index:2;background:var(--surface2)">Converted</th>
+          <th style="position:sticky;top:0;z-index:2;background:var(--surface2)">Conv%</th>
+          <th style="position:sticky;top:0;z-index:2;background:var(--surface2)">Follow-up</th>
+          <th style="position:sticky;top:0;z-index:2;background:var(--surface2)">FUp%</th>
         </tr></thead>
-        <tbody>`+slice.map((a,i)=>{
-          const cp=a.conv_pct,cc=a.connect_pct,rank=start+i+1;
+        <tbody>`+agents.map((a,i)=>{
+          const cp=a.conv_pct,cc=a.connect_pct,rank=i+1;
           const medal=rank===1?'🥇':rank===2?'🥈':rank===3?'🥉':'';
-          return `<tr>
-            <td style="color:var(--text3);font-size:10px">${medal||rank}</td>
-            <td style="font-weight:700;color:var(--text)">${a['Agent Name']}</td>
+          const topRow=rank<=3?' style="background:rgba(44,122,58,.04)"':'';
+          return `<tr${topRow}>
+            <td style="color:var(--text3);font-size:10px;white-space:nowrap">${medal||rank}</td>
+            <td style="font-weight:700;color:var(--text);white-space:nowrap">${a['Agent Name']}</td>
             <td>${(a.total||0).toLocaleString()}</td>
             <td>${a.connected||0}</td>
             <td><span class="pill ${cc>=50?'pill-g':cc>=35?'pill-a':'pill-r'}">${cc}%</span></td>
@@ -1241,18 +1464,6 @@ function renderAgentPage(){
           </tr>`;
         }).join('')+`</tbody>
       </table>
-    </div>
-    <div style="display:flex;align-items:center;justify-content:space-between;padding:8px 4px 2px;font-size:10px;color:var(--text3)">
-      <span>Showing ${start+1}–${Math.min(start+AGENTS_PER_PAGE,total)} of ${total} agents</span>
-      <div style="display:flex;gap:6px">
-        <button onclick="agentPage=Math.max(0,agentPage-1);renderAgentPage()" 
-          style="padding:4px 10px;font-size:10px;font-weight:600;border:1.5px solid var(--border2);border-radius:5px;background:var(--surface2);color:var(--text2);cursor:pointer"
-          ${agentPage===0?'disabled style="opacity:.4;cursor:not-allowed"':''}>← Prev</button>
-        <span style="padding:4px 8px;font-size:10px;font-weight:600;color:var(--text)">${agentPage+1}/${totalPages}</span>
-        <button onclick="agentPage=Math.min(Math.ceil(allAgents.length/AGENTS_PER_PAGE)-1,agentPage+1);renderAgentPage()"
-          style="padding:4px 10px;font-size:10px;font-weight:600;border:1.5px solid var(--border2);border-radius:5px;background:var(--surface2);color:var(--text2);cursor:pointer"
-          ${agentPage>=totalPages-1?'disabled style="opacity:.4;cursor:not-allowed"':''}>Next →</button>
-      </div>
     </div>`;
 }
 
